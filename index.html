@@ -2959,6 +2959,20 @@ They immortalized the hero in a statue.
     </div>
   </div>
 </div>
+
+<!-- MODAL SALIN FORMAT PUKAL — laci kembali kepada teks Jana Pukal -->
+<div id="salin-format-modal" style="display:none;position:fixed;inset:0;z-index:9999999;background:rgba(0,0,0,.85);align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(6px);">
+  <div style="background:#0f172a;border:1px solid #0891b2;border-radius:16px;padding:20px;width:100%;max-width:520px;max-height:90vh;display:flex;flex-direction:column;gap:10px;">
+    <div style="font-size:1rem;font-weight:700;color:#22d3ee;">📄 Format Jana Pukal</div>
+    <div id="salin-format-tajuk" style="font-size:0.72rem;color:#94a3b8;"></div>
+    <div style="font-size:0.7rem;color:#64748b;">Teks ini sama bentuk dengan yang ditampal di Jana Pukal Fakta. Boleh disalin terus kepada AI.</div>
+    <textarea id="salin-format-text" readonly style="flex:1;min-height:240px;background:rgba(0,0,0,.3);border:1px solid #0891b2;border-radius:8px;color:#e5e7eb;padding:10px 12px;font-size:.82rem;line-height:1.6;outline:none;resize:none;"></textarea>
+    <div style="display:flex;gap:8px;">
+      <button id="btn-salin-format-tutup" style="flex:1;padding:10px;border-radius:999px;background:transparent;border:1px solid #334155;color:#94a3b8;cursor:pointer;">Tutup</button>
+      <button id="btn-salin-format-copy" style="flex:2;padding:12px;border-radius:999px;background:linear-gradient(135deg,#0891b2,#0e7490);border:none;color:white;font-weight:700;font-size:.9rem;cursor:pointer;">📋 Salin</button>
+    </div>
+  </div>
+</div>
 <div style="display:flex;gap:6px;margin-top:8px;">
 <button id="btn-export-pdf-fakta" data-orient="portrait" class="btn btn-sm" style="flex:1;background:linear-gradient(135deg,#f59e0b,#d97706);border:none;color:white;">🖨️ Portrait 2×3</button>
           <button id="btn-export-pdf-fakta-landscape" data-orient="landscape" class="btn btn-sm" style="flex:1;background:linear-gradient(135deg,#d97706,#b45309);border:none;color:white;">⭐ Landscape 3×2</button>
@@ -10192,6 +10206,7 @@ function renderDrawers() {
             <button class="btn btn-secondary btn-open-memanah" style="width:100%;border-color:var(--grad2);">🏹 Buka Mode Memanah (Hafal & Main)</button>
           </div>
 <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:10px;">
+            <button class="btn btn-secondary btn-sm btn-salin-format" style="border-color:#22d3ee;color:#22d3ee;">📄 Format</button>
             <button class="btn btn-secondary btn-sm btn-duplikasi-laci" style="border-color:#a78bfa;color:#a78bfa;">📋 Duplikasi</button>
             <button class="btn btn-secondary btn-sm btn-del-laci" style="color:var(--danger);border-color:var(--danger);">Padam</button>
           </div>
@@ -10222,6 +10237,12 @@ function renderDrawers() {
             await updateDoc(doc(db, "users", currentUser.uid, "drawer", data.id), { takLetakIsi: !data.takLetakIsi });
           });
         });
+
+        // 📄 Format — tukar laci ini kembali kepada teks Jana Pukal
+        const btnSalinFormat = div.querySelector('.btn-salin-format');
+        if (btnSalinFormat) {
+          btnSalinFormat.addEventListener('click', function() { bukaSalinFormatFakta(data); });
+        }
 
         // ── TITLE CHANGE ──
         div.querySelector(".drawer-title").addEventListener("change", async (e) => {
@@ -33858,6 +33879,61 @@ mifRefreshKeyStatus();
     const belakang = ayatObj.keywords.map(k => 'K' + k.num + ': ' + k.teks).join(' ');
     return depan + ' = ' + belakang;
   }
+
+  // ── LACI FAKTA → TEKS FORMAT JANA PUKAL (lawan kepada parseKamusFakta) ──
+  function faktaKeFormatPukal(data) {
+    const keluar = [];
+    let tajuk = String((data && data.title) || 'Slide').trim();
+    if (!/[:;]$/.test(tajuk)) tajuk += ':';
+    keluar.push(tajuk);
+    const items = Array.isArray(data && data.items) ? data.items : [];
+    items.forEach((item, idx) => {
+      const ayat = String((item && item.ayat) || '').trim();
+      let depan = ayat, belakang = '';
+      const m = ayat.match(/^([\s\S]*?)\s*=\s*(K\d+\s*:[\s\S]*)$/);
+      if (m) { depan = m[1].trim(); belakang = m[2].trim(); }
+      keluar.push('');
+      keluar.push('-ayat ' + (idx + 1) + ': ' + depan);
+      if (belakang) {
+        belakang.split(/\s+(?=K\d+\s*:)/).forEach(k => {
+          const mk = String(k).match(/^K(\d+)\s*:\s*([\s\S]*)$/);
+          if (mk) keluar.push('-K' + mk[1] + ': ' + mk[2].trim());
+        });
+      }
+      const soalan = String((item && item.soalan) || '').trim();
+      const jawapan = String((item && item.jawapan) || '').trim();
+      if (soalan) keluar.push('-S: ' + soalan);
+      if (jawapan) keluar.push('-J: ' + jawapan);
+    });
+    return keluar.join('\n');
+  }
+
+  function bukaSalinFormatFakta(data) {
+    const items = Array.isArray(data && data.items) ? data.items : [];
+    document.getElementById('salin-format-tajuk').textContent =
+      ((data && data.title) || '(tiada tajuk)') + ' · ' + items.length + ' baris';
+    document.getElementById('salin-format-text').value = faktaKeFormatPukal(data);
+    document.getElementById('salin-format-modal').style.display = 'flex';
+  }
+
+  document.getElementById('btn-salin-format-tutup').addEventListener('click', () => {
+    document.getElementById('salin-format-modal').style.display = 'none';
+  });
+
+  document.getElementById('btn-salin-format-copy').addEventListener('click', async () => {
+    const ta = document.getElementById('salin-format-text');
+    try {
+      await navigator.clipboard.writeText(ta.value);
+      showToast('📋 Format disalin. Tampal ke AI.');
+    } catch (e) {
+      ta.removeAttribute('readonly');
+      ta.focus(); ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e2) {}
+      ta.setAttribute('readonly', 'readonly');
+      showToast(ok ? '📋 Format disalin.' : '⚠️ Tekan lama pada teks untuk salin sendiri.');
+    }
+  });
 
   document.getElementById('btn-open-jana-pukal-fakta').addEventListener('click', () => {
     document.getElementById('jana-fakta-input').value = '';
