@@ -10131,7 +10131,10 @@ function renderDrawers() {
               <span class="tanda-semasa-laci"></span>
               ${adaSRFakta ? '<span style="font-size:0.58rem;font-weight:700;color:#fcd34d;background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.3);border-radius:999px;padding:1px 7px;">⏰ ' + bilSRBaris + ' baris SR</span>' : ''}
               <span class="badge-status badge-done">Ulang: ${data.repeatCount || 0}</span>
-              <button type="button" class="btn btn-secondary btn-sm btn-tak-letak-isi" style="font-size:0.62rem;padding:3px 8px;border-color:#22c55e;color:#86efac;">Tak letak isi</button>
+              <div style="display:flex;gap:4px;">
+                <button type="button" class="btn btn-secondary btn-sm btn-salin-format" style="font-size:0.62rem;padding:3px 8px;border-color:#22d3ee;color:#22d3ee;">📄 Format</button>
+                <button type="button" class="btn btn-secondary btn-sm btn-tak-letak-isi" style="font-size:0.62rem;padding:3px 8px;border-color:#22c55e;color:#86efac;">Tak letak isi</button>
+              </div>
             </div>
           </div>
 
@@ -10206,7 +10209,6 @@ function renderDrawers() {
             <button class="btn btn-secondary btn-open-memanah" style="width:100%;border-color:var(--grad2);">🏹 Buka Mode Memanah (Hafal & Main)</button>
           </div>
 <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:10px;">
-            <button class="btn btn-secondary btn-sm btn-salin-format" style="border-color:#22d3ee;color:#22d3ee;">📄 Format</button>
             <button class="btn btn-secondary btn-sm btn-duplikasi-laci" style="border-color:#a78bfa;color:#a78bfa;">📋 Duplikasi</button>
             <button class="btn btn-secondary btn-sm btn-del-laci" style="color:var(--danger);border-color:var(--danger);">Padam</button>
           </div>
