@@ -33525,6 +33525,34 @@ mifRefreshKeyStatus();
       let _lockCdTimer    = null;
       let _ablLockUnsub   = null;
 
+      // ── BUKA 1 JAM SAHAJA ──
+      const ABL_BUKA_MS = 60 * 60 * 1000;
+      let _ablBukaTimer = null;
+      function bukaHingga() {
+        try { return parseInt(localStorage.getItem('abl_buka_hingga') || '0', 10) || 0; } catch (e) { return 0; }
+      }
+      function bukaAktif() { return bukaHingga() > Date.now(); }
+      function simpanBuka(ts) {
+        try {
+          if (ts) localStorage.setItem('abl_buka_hingga', String(ts));
+          else localStorage.removeItem('abl_buka_hingga');
+        } catch (e) {}
+      }
+      function jadualKunciSemula() {
+        if (_ablBukaTimer) { clearTimeout(_ablBukaTimer); _ablBukaTimer = null; }
+        const baki = bukaHingga() - Date.now();
+        if (baki <= 0) return;
+        _ablBukaTimer = setTimeout(() => {
+          _ablBukaTimer = null;
+          simpanBuka(0);
+          if (currentUser && isLockAhad() && !lockOverlay.classList.contains('active')) activateLock();
+        }, baki);
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden || !currentUser) return;
+        if (isLockAhad() && !bukaAktif() && !lockOverlay.classList.contains('active')) activateLock();
+      });
+
       // ── SEMAK MASA MALAYSIA UTC+8 ──
       function getMasaMY() {
         const now = new Date(Date.now() + 8 * 60 * 60 * 1000);
@@ -33584,9 +33612,12 @@ mifRefreshKeyStatus();
         lockPinInput.value = '';
         lockPinMsg.textContent = '';
         updateMasaInfo();
+        simpanBuka(0);
+        if (_ablBukaTimer) { clearTimeout(_ablBukaTimer); _ablBukaTimer = null; }
         simpanLockState(true);
         setTimeout(() => { lockPinInput.focus(); }, 100);
       }
+
 
       // ── DEACTIVATE LOCK — SESI SAHAJA, TIDAK SIMPAN KE FIRESTORE ──
       function deactivateLock() {
@@ -33604,6 +33635,8 @@ mifRefreshKeyStatus();
         const frasa = 'saya akan laksanakan projeck belly release';
         if (input === frasa) {
           lockPinMsg.textContent = '';
+          simpanBuka(Date.now() + ABL_BUKA_MS);
+          jadualKunciSemula();
           deactivateLock();
         } else {
           lockPinMsg.textContent = '❌ Frasa tidak tepat. Cuba semula.';
@@ -33617,7 +33650,7 @@ mifRefreshKeyStatus();
         if (_ahadLockInterval) clearInterval(_ahadLockInterval);
         _ahadLockInterval = setInterval(() => {
           if (!currentUser) return;
-          if (isLockAhad() && !lockOverlay.classList.contains('active')) {
+          if (isLockAhad() && !bukaAktif() && !lockOverlay.classList.contains('active')) {
             activateLock();
           }
         }, 60 * 1000);
@@ -33703,7 +33736,12 @@ mifRefreshKeyStatus();
       function loadLockState() {
         if (!currentUser) return;
         if (isLockAhad()) {
-          activateLock();
+          if (bukaAktif()) {
+            // Masih dalam tempoh 1 jam selepas dibuka — jangan kunci lagi
+            jadualKunciSemula();
+          } else {
+            activateLock();
+          }
           mulaAhadLockCheck();
           return;
         }
@@ -33728,7 +33766,7 @@ mifRefreshKeyStatus();
           (snap) => {
             if (!snap.exists()) return;
             const data = snap.data();
-            if (data.aktif && !lockOverlay.classList.contains('active')) {
+            if (data.aktif && !bukaAktif() && !lockOverlay.classList.contains('active')) {
               activateLock();
             } else if (!data.aktif && lockOverlay.classList.contains('active')) {
               deactivateLock();
