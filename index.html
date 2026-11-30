@@ -10673,16 +10673,31 @@ bukaCropTool(file, async (blob) => {
       const inp = document.getElementById('cari-laci-fakta'); if (!inp || !drawerList) return;
       if (_cariLaciTopik !== currentTopicId) { _cariLaciTopik = currentTopicId; inp.value = ''; } // topik lain → carian kosong semula
       const q = _cariNorm(inp.value), kata = q ? q.split(' ') : [], isi = !!document.getElementById('cari-laci-fakta-isi')?.checked;
-      const kad = Array.from(drawerList.querySelectorAll(':scope > .drawer-card')), jumpa = [];
+      const kad = Array.from(drawerList.querySelectorAll(':scope > .drawer-card')), jumpa = [], jumpaIsi = [];
+      const semuaAda = (t) => kata.every(k => t.includes(k));
       kad.forEach(c => {
         const tajuk = _cariNorm(c.querySelector('.drawer-title')?.value);
-        let teks = tajuk + ' ' + tajuk.replace(/ /g, '');
-        if (isi) c.querySelectorAll('.fakta-item-card textarea').forEach(t => { const v = _cariNorm(t.value); teks += ' ' + v + ' ' + v.replace(/ /g, ''); });
-        const ok = !kata.length || kata.every(k => teks.includes(k));
+        const teksTajuk = tajuk + ' ' + tajuk.replace(/ /g, '');
+        const okTajuk = kata.length ? semuaAda(teksTajuk) : false;
+        // Isi baris: semua perkataan mesti ada dalam BARIS YANG SAMA, bukan bertaburan
+        // dalam baris berlainan. Tanpa syarat ini, "Slide 4" akan jumpa Slide 2 yang
+        // ada nombor 4 di mana-mana barisnya.
+        let okIsi = false;
+        if (isi && kata.length && !okTajuk) {
+          const baris = c.querySelectorAll('.fakta-item-card');
+          for (let i = 0; i < baris.length && !okIsi; i++) {
+            let t = '';
+            baris[i].querySelectorAll('textarea').forEach(ta => { const v = _cariNorm(ta.value); t += ' ' + v + ' ' + v.replace(/ /g, ''); });
+            if (semuaAda(t)) okIsi = true;
+          }
+        }
+        const ok = !kata.length || okTajuk || okIsi;
         c.style.display = ok ? '' : 'none';
-        c.style.outline = (ok && kata.length) ? '2px solid #a78bfa' : '';
-        if (ok && kata.length) jumpa.push(c);
+        c.style.outline = (ok && kata.length) ? '2px solid ' + (okTajuk ? '#a78bfa' : '#22d3ee') : '';
+        if (okTajuk) jumpa.push(c); else if (okIsi) jumpaIsi.push(c);
       });
+      const _setIsi = new Set(jumpaIsi);
+      jumpaIsi.forEach(c => jumpa.push(c)); // padanan tajuk didahulukan, padanan isi di belakang
       document.getElementById('btn-cari-laci-fakta-kosong').style.display = q ? '' : 'none';
       const info = document.getElementById('cari-laci-fakta-info'), hasil = document.getElementById('cari-laci-fakta-hasil');
       info.textContent = !q ? kad.length + ' laci' : jumpa.length ? jumpa.length + ' / ' + kad.length + ' laci' : 'Tiada laci sepadan';
@@ -10692,8 +10707,9 @@ bukaCropTool(file, async (blob) => {
       jumpa.slice(0, 40).forEach(c => {
         const b = document.createElement('button');
         b.type = 'button'; b.className = 'btn btn-secondary btn-sm';
-        b.style.cssText = 'padding:3px 9px;font-size:0.7rem;border-color:#a78bfa;color:#c4b5fd;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
-        b.textContent = c.querySelector('.drawer-title')?.value || '(tanpa tajuk)';
+        const _ikutIsi = _setIsi.has(c); // biru = padanan dalam isi baris, ungu = padanan tajuk
+        b.style.cssText = 'padding:3px 9px;font-size:0.7rem;border-color:' + (_ikutIsi ? '#22d3ee' : '#a78bfa') + ';color:' + (_ikutIsi ? '#67e8f9' : '#c4b5fd') + ';max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+        b.textContent = (_ikutIsi ? '• ' : '') + (c.querySelector('.drawer-title')?.value || '(tanpa tajuk)');
         b.addEventListener('click', () => _cariKe(c));
         hasil.appendChild(b);
       });
