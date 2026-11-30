@@ -9787,6 +9787,19 @@ onSnapshot(query(collection(db, "users", currentUser.uid, "drawer")), snap => {
         setTimeout(() => syncFaktaSRQueuePdfKod(), 2000);
       });
 
+      // ── SR FAKTA MASA NYATA ──
+      // Tanda ⏰ SR pada setiap baris ikut fakta_sr_queue terus dari server,
+      // jadi baris yang didaftar dari Kindle Ringan atau Kindle Berat terus bertanda di sini.
+      onSnapshot(query(collection(db, "users", currentUser.uid, "fakta_sr_queue")), snap => {
+        faktaSRQueueIds = new Set(snap.docs.map(d => d.id));
+        if (sectionDrawer.classList.contains('active')) renderDrawers();
+      });
+
+      // ── SR BAHASA MASA NYATA ──
+      onSnapshot(query(collection(db, "users", currentUser.uid, "bahasa_sr_queue")), snap => {
+        srQueueIds = new Set(snap.docs.map(d => d.id));
+      });
+
       onSnapshot(query(collection(db, "users", currentUser.uid, "routine_times")), snap => {
         allRoutineTimes = snap.docs.map(d => ({id: d.id, ...d.data()}));
         if(sectionRoutineTimes.classList.contains('active')) renderRoutineTimes();
