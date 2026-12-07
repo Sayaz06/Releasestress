@@ -34136,6 +34136,1034 @@ mifRefreshKeyStatus();
     showToast('✅ ' + laciDijana + ' laci berjaya dijana! ' + (laciSkip ? laciSkip + ' diskip.' : ''), 4000);
   });
 
+  // ══════════ 🌳 LACI FAKTA POKOK (7 Dis 2026) ══════════
+  // Bab = topik. Setiap fakta = satu dokumen laci (drawer) bertanda pokok: true.
+  //   drawer: { pokok:true, topicId, title (nama fakta), parentId (null = terus pada bab),
+  //             parentIsiFid (null = disambung pada fakta, bukan pada isi), susunan,
+  //             items:[{ fid, ayat:"BM = BI = Kata kunci", imageUrl, imageUrl11 }], soalan, jawapan,
+  //             hafal:{ isiSiap:[fid], siapAt } (ditulis oleh Kindle) }
+  //   topik:  modPokok:true, pokokFaktaId (fakta yang Kindle perlu papar), pokokMulaAt
+  //   SR bab: users/{uid}/fakta_bab_sr/{topicId} { lengkapAt, fasaSemasa, nextDueAt, sejarahFasa } (ditulis oleh Kindle)
+  //   SR bab bermula semula dari Fasa 1 setiap kali bab lengkap semula (lengkapAt berubah).
+  //   Warna: merah belum mula, kuning separuh siap, hijau siap dihafal.
+  let pktSR = {};
+  const pkt = { topikId: null, faktaId: null, menuId: null, tx: 0, ty: 0, s: 1, pusatUntuk: null, perluLukis: false, fokusIsiBaru: false, jana: null };
+  const pktEsc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const pktEl = id => document.getElementById(id);
+  const pktLaci = id => allDrawers.find(d => d.id === id);
+  const pktTopik = id => allTopics.find(t => t.id === id);
+  const pktFaktaBab = tid => allDrawers.filter(d => d.pokok && d.topicId === tid);
+  const pktIsi = d => (Array.isArray(d && d.items) ? d.items : []).filter(it => it && String(it.ayat || '').trim());
+  const pktNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+  const pktTarikh = ms => { try { return new Date(ms).toLocaleString('ms-MY', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+
+  function pktPecah(ayat) {
+    const p = String(ayat || '').replace(/\s*\n\s*/g, ' ').split('=');
+    return { bm: (p[0] || '').trim(), bi: (p[1] || '').trim(), kk: p.slice(2).join('=').trim() };
+  }
+  function pktGabung(bm, bi, kk) {
+    bm = String(bm || '').replace(/\s*\n\s*/g, ' ').trim();
+    bi = String(bi || '').replace(/\s*\n\s*/g, ' ').trim();
+    kk = String(kk || '').replace(/\s*\n\s*/g, ' ').trim();
+    if (kk) return bm + ' = ' + bi + ' = ' + kk;
+    if (bi) return bm + ' = ' + bi;
+    return bm;
+  }
+  const pktNormalIsi = t => { const p = pktPecah(t); return pktGabung(p.bm, p.bi, p.kk); };
+
+  function pktStatusSendiri(d) {
+    const isi = pktIsi(d);
+    if (!isi.length) return null;
+    const h = d.hafal || {};
+    const siap = new Set((h.isiSiap || []).map(String));
+    const n = isi.filter(it => it.fid != null && siap.has(String(it.fid))).length;
+    if (h.siapAt && n === isi.length) return 'hijau';
+    if (n > 0 || h.siapAt) return 'kuning';
+    return 'merah';
+  }
+
+  // Bina pokok satu bab: anak (Map induk → senarai), status setiap fakta, urutan hafal, kemajuan bab
+  function pktPokok(tid) {
+    const semua = pktFaktaBab(tid);
+    const ids = new Set(semua.map(d => d.id));
+    const ikutSusunan = (a, b) => ((a.susunan ?? a.createdAt ?? 0) - (b.susunan ?? b.createdAt ?? 0)) || (a.id < b.id ? -1 : 1);
+    const anakAsal = new Map();
+    semua.forEach(d => {
+      const k = (d.parentId && d.parentId !== d.id && ids.has(d.parentId)) ? d.parentId : '';
+      if (!anakAsal.has(k)) anakAsal.set(k, []);
+      anakAsal.get(k).push(d);
+    });
+    anakAsal.forEach(arr => arr.sort(ikutSusunan));
+    const anak = new Map();
+    const capai = new Set();
+    const tambah = (k, d) => { if (!anak.has(k)) anak.set(k, []); anak.get(k).push(d); };
+    const jalan = k => (anakAsal.get(k) || []).forEach(d => {
+      if (capai.has(d.id)) return;
+      capai.add(d.id); tambah(k, d); jalan(d.id);
+    });
+    jalan('');
+    semua.filter(d => !capai.has(d.id)).sort(ikutSusunan).forEach(d => {
+      if (capai.has(d.id)) return;
+      capai.add(d.id); tambah('', d); jalan(d.id);
+    });
+    const status = new Map();
+    const kira = d => {
+      if (status.has(d.id)) return status.get(d.id);
+      status.set(d.id, 'kosong');
+      let s = pktStatusSendiri(d);
+      if (!s) {
+        const st = (anak.get(d.id) || []).map(kira).filter(x => x !== 'kosong');
+        s = !st.length ? 'kosong' : st.every(x => x === 'hijau') ? 'hijau' : st.every(x => x === 'merah') ? 'merah' : 'kuning';
+      }
+      status.set(d.id, s);
+      return s;
+    };
+    semua.forEach(kira);
+    const urutan = [];
+    const dfs = k => (anak.get(k) || []).forEach(d => { urutan.push(d); dfs(d.id); });
+    dfs('');
+    const berisi = urutan.filter(d => pktIsi(d).length);
+    const hijau = berisi.filter(d => status.get(d.id) === 'hijau');
+    const lengkap = berisi.length > 0 && hijau.length === berisi.length;
+    const lengkapAt = lengkap ? Math.max(...berisi.map(d => (d.hafal && d.hafal.siapAt) || 0)) : 0;
+    const induk = new Map();
+    anak.forEach((arr, k) => arr.forEach(d => induk.set(d.id, k)));
+    return { semua, anak, induk, status, urutan, berisi, hijau, lengkap, lengkapAt };
+  }
+
+  // SR bab: kalau bab lengkap, kira fasa dan masa jatuh tempoh.
+  // Rekod SR yang lengkapAt-nya lain (bab pernah tidak lengkap) dianggap baharu, mula dari Fasa 1.
+  function pktInfoSR(tid, P) {
+    if (!P.lengkap) return null;
+    const sr = pktSR[tid];
+    const sama = !!(sr && sr.lengkapAt === P.lengkapAt);
+    const fasa = sama ? (sr.fasaSemasa || 0) : 0;
+    const due = (sama && sr.nextDueAt) ? sr.nextDueAt : P.lengkapAt + SR_INTERVALS[0];
+    return { fasa, due, tiba: due <= Date.now() };
+  }
+  function pktTeksSR(info) {
+    if (!info) return '';
+    return info.tiba ? `SR kali ke-${info.fasa + 1} sudah sampai masa. Ulang kaji bab ini di Kindle.`
+      : `SR kali ke-${info.fasa + 1} pada ${pktTarikh(info.due)}.`;
+  }
+  function pktTeksBab(tid, P) {
+    if (!P.berisi.length) return 'Bab ini belum ada fakta yang berisi.';
+    const asas = `${P.hijau.length} daripada ${P.berisi.length} fakta siap dihafal.`;
+    if (!P.lengkap) return asas + ' SR bab bermula bila semua fakta hijau.';
+    return 'Semua fakta siap dihafal. ' + pktTeksSR(pktInfoSR(tid, P));
+  }
+  function pktTeksStatus(d, s) {
+    if (s === 'hijau') return 'Siap dihafal';
+    if (s === 'kosong') return 'Tajuk kecil, tiada isi';
+    if (!pktIsi(d).length) return s === 'kuning' ? 'Sebahagian cabang siap' : 'Cabang belum mula dihafal';
+    if (s === 'kuning') {
+      const siap = new Set(((d.hafal && d.hafal.isiSiap) || []).map(String));
+      const isi = pktIsi(d);
+      return `Separuh siap: ${isi.filter(it => siap.has(String(it.fid))).length} daripada ${isi.length} isi`;
+    }
+    return 'Belum mula dihafal';
+  }
+  const PKT_WARNA = { merah: '#ef4444', kuning: '#eab308', hijau: '#22c55e', kosong: '#64748b' };
+
+  function pktTandaBab(tid) {
+    const t = pktTopik(tid);
+    if (t && !t.modPokok) updateDoc(doc(db, 'users', currentUser.uid, 'topics', tid), { modPokok: true }).catch(() => {});
+  }
+
+  // ── BUKA / TUTUP PETA ──
+  function pktBukaPeta(tid) {
+    if (!currentUser || !tid) return;
+    if (pkt.topikId !== tid) { pkt.topikId = tid; pkt.pusatUntuk = null; }
+    try { toastNotification.style.zIndex = '100050'; } catch (e) {}
+    pktEl('pkt-peta-modal').style.display = 'flex';
+    pktLukisPeta();
+  }
+  const pktPetaBuka = () => pktEl('pkt-peta-modal')?.style.display === 'flex';
+  const pktFaktaBuka = () => pktEl('pkt-fakta-modal')?.style.display === 'block';
+  const pktMenuBuka = () => pktEl('pkt-menu')?.style.display === 'block';
+
+  function pktLabelIsi(it, n) {
+    const p = pktPecah(it.ayat);
+    let t = p.kk || p.bm;
+    if (t.length > 46) t = t.slice(0, 44) + '...';
+    return n + '. ' + t;
+  }
+
+  // ── LUKIS PETA MINDA (nod HTML + garis SVG, boleh gesel dan zum) ──
+  function pktLukisPeta() {
+    const tid = pkt.topikId;
+    const t = pktTopik(tid);
+    if (!t) { pktTutupPeta(); return; }
+    const P = pktPokok(tid);
+    pktEl('pkt-tajuk').textContent = 'Peta Bab: ' + (t.name || '(tiada nama)');
+    pktEl('pkt-status-bab').textContent = pktTeksBab(tid, P);
+    pktEl('pkt-kosong').style.display = P.semua.length ? 'none' : 'block';
+    const lapisNod = pktEl('pkt-nod');
+    const svg = pktEl('pkt-garis');
+    const aktifId = (t.isActive && t.pokokFaktaId) ? t.pokokFaktaId : null;
+
+    // 1. Cipta semua nod dahulu supaya tinggi sebenar boleh diukur
+    let html = `<div class="pkt-nod pkt-akar" data-id="">
+      <div class="pkt-nama">${pktEsc(t.name || '(tiada nama)')}</div>
+      <div class="pkt-baris" style="text-align:center;">${pktEsc(P.berisi.length ? `${P.hijau.length} daripada ${P.berisi.length} fakta siap` : 'Tekan untuk tambah fakta')}</div>
+      ${P.lengkap ? `<div class="pkt-baris" style="text-align:center;color:#86efac;">${pktEsc(pktTeksSR(pktInfoSR(tid, P)))}</div>` : ''}
+    </div>`;
+    P.urutan.forEach(d => {
+      const s = P.status.get(d.id) || 'kosong';
+      const isi = pktIsi(d);
+      html += `<div class="pkt-nod pkt-${s}${d.id === aktifId ? ' pkt-aktif' : ''}" data-id="${pktEsc(d.id)}">
+        ${d.id === aktifId ? '<div class="pkt-label-aktif">Sedang dihafal di Kindle</div>' : ''}
+        <div class="pkt-nama">${pktEsc(d.title || '(tiada nama)')}</div>
+        ${isi.map((it, i) => `<div class="pkt-baris" data-fid="${pktEsc(it.fid ?? '')}">${pktEsc(pktLabelIsi(it, i + 1))}</div>`).join('')}
+      </div>`;
+    });
+    lapisNod.innerHTML = html;
+    const elNod = new Map();
+    lapisNod.querySelectorAll('.pkt-nod').forEach(el => elNod.set(el.dataset.id, el));
+    const ukur = new Map();
+    elNod.forEach((el, id) => {
+      const nama = el.querySelector('.pkt-nama');
+      const baris = {};
+      el.querySelectorAll('.pkt-baris[data-fid]').forEach(b => { baris[b.dataset.fid] = b.offsetTop + b.offsetHeight / 2; });
+      ukur.set(id, { w: el.offsetWidth, h: el.offsetHeight, yNama: nama.offsetTop + nama.offsetHeight / 2, baris });
+    });
+
+    // 2. Susun: akar di tengah, separuh cabang ke kiri (yang awal) dan separuh ke kanan
+    const GX = 44, GY = 16;
+    const tinggi = new Map();
+    const tSub = d => {
+      if (tinggi.has(d.id)) return tinggi.get(d.id);
+      const kids = P.anak.get(d.id) || [];
+      const hk = kids.reduce((s, k) => s + tSub(k), 0) + GY * Math.max(0, kids.length - 1);
+      const h = Math.max(ukur.get(d.id).h, hk);
+      tinggi.set(d.id, h);
+      return h;
+    };
+    const pos = new Map();
+    const garis = [];
+    const ua = ukur.get('');
+    pos.set('', { x: -ua.w / 2, y: -ua.h / 2 });
+    const letak = (d, xDalam, yTengah, arah) => {
+      const u = ukur.get(d.id);
+      const x = arah > 0 ? xDalam : xDalam - u.w;
+      const y = yTengah - u.h / 2;
+      pos.set(d.id, { x, y });
+      const kids = P.anak.get(d.id) || [];
+      const hk = kids.reduce((s, k) => s + tSub(k), 0) + GY * Math.max(0, kids.length - 1);
+      let yy = yTengah - hk / 2;
+      kids.forEach(k => {
+        const th = tSub(k);
+        letak(k, arah > 0 ? x + u.w + GX : x - GX, yy + th / 2, arah);
+        const yIsi = (k.parentIsiFid != null && u.baris[String(k.parentIsiFid)] != null) ? u.baris[String(k.parentIsiFid)] : u.yNama;
+        garis.push({ x1: arah > 0 ? x + u.w : x, y1: y + yIsi, anak: k, arah });
+        yy += th + GY;
+      });
+    };
+    const akarKids = P.anak.get('') || [];
+    const nKiri = Math.ceil(akarKids.length / 2);
+    [[akarKids.slice(0, nKiri), -1], [akarKids.slice(nKiri), 1]].forEach(([kids, arah]) => {
+      const hk = kids.reduce((s, k) => s + tSub(k), 0) + GY * Math.max(0, kids.length - 1);
+      let yy = -hk / 2;
+      kids.forEach(k => {
+        const th = tSub(k);
+        letak(k, arah > 0 ? ua.w / 2 + GX : -ua.w / 2 - GX, yy + th / 2, arah);
+        garis.push({ x1: arah > 0 ? ua.w / 2 : -ua.w / 2, y1: 0, anak: k, arah });
+        yy += th + GY;
+      });
+    });
+
+    // 3. Anjak supaya semua koordinat positif, kemudian letak nod dan lukis garis
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    pos.forEach((p, id) => {
+      const u = ukur.get(id);
+      minX = Math.min(minX, p.x); minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x + u.w); maxY = Math.max(maxY, p.y + u.h);
+    });
+    const M = 40, ox = -minX + M, oy = -minY + M;
+    pos.forEach((p, id) => { const el = elNod.get(id); el.style.left = (p.x + ox) + 'px'; el.style.top = (p.y + oy) + 'px'; });
+    const W = maxX - minX + 2 * M, H = maxY - minY + 2 * M;
+    svg.setAttribute('width', W); svg.setAttribute('height', H);
+    svg.innerHTML = garis.map(g => {
+      const pa = pos.get(g.anak.id), ua2 = ukur.get(g.anak.id);
+      const x1 = g.x1 + ox, y1 = g.y1 + oy;
+      const x2 = (g.arah > 0 ? pa.x : pa.x + ua2.w) + ox, y2 = pa.y + ua2.yNama + oy;
+      const c = (x2 - x1) / 2;
+      const warna = PKT_WARNA[P.status.get(g.anak.id)] || '#64748b';
+      return `<path d="M${x1},${y1} C${x1 + c},${y1} ${x2 - c},${y2} ${x2},${y2}" fill="none" stroke="${warna}" stroke-width="2" opacity="0.85"/>`;
+    }).join('');
+
+    // 4. Kali pertama buka bab ini: letak akar di tengah skrin.
+    //    Bila dilukis semula, akar kekal di tempat yang sama pada skrin walaupun saiz peta berubah.
+    if (pkt.pusatUntuk !== tid) {
+      const vp = pktEl('pkt-viewport');
+      pkt.s = 1;
+      pkt.tx = vp.clientWidth / 2 - ox;
+      pkt.ty = vp.clientHeight / 2 - oy;
+      pkt.pusatUntuk = tid;
+    } else {
+      pkt.tx -= (ox - (pkt.ox ?? ox)) * pkt.s;
+      pkt.ty -= (oy - (pkt.oy ?? oy)) * pkt.s;
+    }
+    pkt.ox = ox; pkt.oy = oy;
+    pktTerapJelma();
+    if (pktMenuBuka()) pktMenuRender();
+  }
+  function pktTerapJelma() {
+    pktEl('pkt-dunia').style.transform = `translate(${pkt.tx}px, ${pkt.ty}px) scale(${pkt.s})`;
+  }
+  function pktZum(faktor, cx, cy) {
+    const vp = pktEl('pkt-viewport');
+    if (cx == null) { cx = vp.clientWidth / 2; cy = vp.clientHeight / 2; }
+    const sBaru = Math.max(0.2, Math.min(2.5, pkt.s * faktor));
+    const wx = (cx - pkt.tx) / pkt.s, wy = (cy - pkt.ty) / pkt.s;
+    pkt.s = sBaru; pkt.tx = cx - wx * sBaru; pkt.ty = cy - wy * sBaru;
+    pktTerapJelma();
+  }
+  function pktTutupPeta() {
+    pktEl('pkt-peta-modal').style.display = 'none';
+    pktTutupMenu();
+  }
+
+  // ── GESEL, CUBIT DAN TEKAN PADA PETA ──
+  (function pktPasangGerak() {
+    const vp = pktEl('pkt-viewport');
+    if (!vp) return;
+    const jari = new Map();
+    let mula = null, cubit = null, bergerak = false;
+    const titik = e => { const r = vp.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    vp.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      jari.set(e.pointerId, titik(e));
+      try { vp.setPointerCapture(e.pointerId); } catch (x) {}
+      if (jari.size === 1) {
+        mula = { ...titik(e), tx: pkt.tx, ty: pkt.ty, masa: Date.now(), nod: e.target.closest('.pkt-nod') };
+        bergerak = false; cubit = null;
+      } else if (jari.size === 2) {
+        const [a, b] = [...jari.values()];
+        cubit = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, s: pkt.s, tx: pkt.tx, ty: pkt.ty };
+        bergerak = true;
+      }
+    });
+    vp.addEventListener('pointermove', e => {
+      if (!jari.has(e.pointerId)) return;
+      jari.set(e.pointerId, titik(e));
+      if (cubit && jari.size >= 2) {
+        const [a, b] = [...jari.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        const s = Math.max(0.2, Math.min(2.5, cubit.s * d / cubit.d));
+        const wx = (cubit.mx - cubit.tx) / cubit.s, wy = (cubit.my - cubit.ty) / cubit.s;
+        pkt.s = s; pkt.tx = mx - wx * s; pkt.ty = my - wy * s;
+        pktTerapJelma();
+      } else if (mula && jari.size === 1) {
+        const p = titik(e);
+        const dx = p.x - mula.x, dy = p.y - mula.y;
+        if (Math.abs(dx) + Math.abs(dy) > 8) bergerak = true;
+        if (bergerak) { pkt.tx = mula.tx + dx; pkt.ty = mula.ty + dy; pktTerapJelma(); }
+      }
+    });
+    const lepas = e => {
+      if (!jari.has(e.pointerId)) return;
+      jari.delete(e.pointerId);
+      if (jari.size === 0) {
+        if (e.type === 'pointerup' && mula && !bergerak && Date.now() - mula.masa < 700 && mula.nod) {
+          pktBukaMenu(mula.nod.dataset.id || '');
+        }
+        mula = null; cubit = null;
+      } else if (jari.size === 1) {
+        const [p] = [...jari.values()];
+        mula = { ...p, tx: pkt.tx, ty: pkt.ty, masa: 0, nod: null };
+        cubit = null;
+      }
+    };
+    vp.addEventListener('pointerup', lepas);
+    vp.addEventListener('pointercancel', lepas);
+    vp.addEventListener('wheel', e => {
+      e.preventDefault();
+      const p = titik(e);
+      pktZum(e.deltaY < 0 ? 1.12 : 1 / 1.12, p.x, p.y);
+    }, { passive: false });
+  })();
+
+  // ── MENU NOD (helaian bawah) ──
+  function pktBukaMenu(id) {
+    pkt.menuId = id;
+    pktEl('pkt-menu-latar').style.display = 'block';
+    pktEl('pkt-menu').style.display = 'block';
+    pktMenuRender();
+  }
+  function pktTutupMenu() {
+    pkt.menuId = null;
+    const a = pktEl('pkt-menu'), b = pktEl('pkt-menu-latar');
+    if (a) a.style.display = 'none';
+    if (b) b.style.display = 'none';
+  }
+  function pktMenuRender() {
+    const box = pktEl('pkt-menu-isi');
+    const tid = pkt.topikId;
+    const t = pktTopik(tid);
+    if (!t) { pktTutupMenu(); return; }
+    const btn = (aksi, teks, gaya = '') => `<button type="button" class="btn btn-secondary btn-sm" data-pkt-aksi="${aksi}" style="flex:1;min-width:46%;${gaya}">${teks}</button>`;
+    if (!pkt.menuId) {
+      const P = pktPokok(tid);
+      box.innerHTML = `<div style="font-weight:700;color:#c4b5fd;font-size:1rem;margin-bottom:4px;">${pktEsc(t.name || '(tiada nama)')}</div>
+        <div style="font-size:0.75rem;color:var(--subtext);margin-bottom:12px;">${pktEsc(pktTeksBab(tid, P))}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          ${btn('tambah-akar', '+ Fakta', 'border-color:#22c55e;color:#86efac;')}
+          ${btn('nama-bab', '✏️ Nama bab')}
+          ${btn('format-bab', '📄 Format bab', 'border-color:#22d3ee;color:#67e8f9;')}
+          ${btn('tutup', 'Tutup')}
+        </div>`;
+      return;
+    }
+    const d = pktLaci(pkt.menuId);
+    if (!d) { pktTutupMenu(); return; }
+    const P = pktPokok(tid);
+    const s = P.status.get(d.id) || 'kosong';
+    const indukId = P.induk.get(d.id) || '';
+    const induk = indukId ? pktLaci(indukId) : null;
+    let sambung = '';
+    if (induk) {
+      const i = (induk.items || []).findIndex(it => it && d.parentIsiFid != null && String(it.fid) === String(d.parentIsiFid));
+      sambung = `Cabang daripada ${induk.title || '(tiada nama)'}` + (i >= 0 ? `, isi ${i + 1}.` : '.');
+    }
+    box.innerHTML = `<div style="font-weight:700;color:${PKT_WARNA[s]};font-size:1rem;margin-bottom:2px;">${pktEsc(d.title || '(tiada nama)')}</div>
+      <div style="font-size:0.75rem;color:var(--subtext);margin-bottom:2px;">${pktEsc(pktTeksStatus(d, s))}. ${pktIsi(d).length} isi.</div>
+      ${sambung ? `<div style="font-size:0.72rem;color:#a5b4fc;margin-bottom:2px;">${pktEsc(sambung)}</div>` : ''}
+      <div style="height:10px;"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        ${btn('buka', '📖 Buka', 'border-color:#38bdf8;color:#7dd3fc;')}
+        ${btn('mula', '▶ Mula menghafal', 'background:linear-gradient(135deg,#16a34a,#15803d);border:none;color:#fff;font-weight:700;')}
+        ${btn('tambah-anak', '+ Cabang anak', 'border-color:#22c55e;color:#86efac;')}
+        ${btn('nama', '✏️ Nama')}
+        ${btn('naik', '⬆ Naik')}
+        ${btn('turun', '⬇ Turun')}
+        ${btn('padam', '✕ Padam', 'color:var(--danger);border-color:var(--danger);')}
+        ${btn('tutup', 'Tutup')}
+      </div>`;
+  }
+  pktEl('pkt-menu-latar')?.addEventListener('click', pktTutupMenu);
+  pktEl('pkt-menu')?.addEventListener('click', async e => {
+    const b = e.target.closest('[data-pkt-aksi]');
+    if (!b) return;
+    const aksi = b.dataset.pktAksi, tid = pkt.topikId, id = pkt.menuId;
+    try {
+      if (aksi === 'tutup') pktTutupMenu();
+      else if (aksi === 'tambah-akar') { pktTutupMenu(); await pktTambah(tid, null, null); }
+      else if (aksi === 'nama-bab') {
+        const t = pktTopik(tid);
+        const n = prompt('Nama bab:', (t && t.name) || '');
+        if (n !== null && n.trim()) await updateDoc(doc(db, 'users', currentUser.uid, 'topics', tid), { name: n.trim() });
+      }
+      else if (aksi === 'format-bab') { pktTutupMenu(); pktBukaFormat(tid, null); }
+      else if (aksi === 'buka') { pktTutupMenu(); pktBukaFakta(id); }
+      else if (aksi === 'mula') { pktTutupMenu(); await pktMula(id); }
+      else if (aksi === 'tambah-anak') { pktTutupMenu(); await pktTambah(tid, id, null); }
+      else if (aksi === 'nama') {
+        const d = pktLaci(id);
+        const n = prompt('Nama fakta:', (d && d.title) || '');
+        if (n !== null && n.trim()) await updateDoc(doc(db, 'users', currentUser.uid, 'drawer', id), { title: n.trim() });
+      }
+      else if (aksi === 'naik' || aksi === 'turun') await pktAlih(id, aksi === 'naik' ? -1 : 1);
+      else if (aksi === 'padam') { await pktPadam(id); }
+    } catch (err) {
+      showToast('❌ ' + (err && err.message ? err.message : err), 4000);
+    }
+  });
+
+  // ── TAMBAH, ALIH, PADAM FAKTA ──
+  async function pktTambah(tid, parentId, parentIsiFid) {
+    if (!currentUser || !tid) return null;
+    const n = prompt(parentId ? 'Nama cabang anak:' : 'Nama fakta baharu:', '');
+    if (n === null || !n.trim()) return null;
+    const now = Date.now();
+    const r = await addDoc(collection(db, 'users', currentUser.uid, 'drawer'), {
+      title: n.trim(), items: [], notes: '', repeatCount: 0, topicId: tid, createdAt: now,
+      pokok: true, parentId: parentId || null, parentIsiFid: parentIsiFid ?? null, susunan: now
+    });
+    pktTandaBab(tid);
+    showToast('🌳 "' + n.trim() + '" ditambah. Tekan kotaknya untuk isi.', 3000);
+    return r.id;
+  }
+  async function pktAlih(id, arah) {
+    const d = pktLaci(id);
+    if (!d) return;
+    const P = pktPokok(d.topicId);
+    const adik = (P.anak.get(P.induk.get(id) || '') || []).slice();
+    const i = adik.findIndex(x => x.id === id), j = i + arah;
+    if (i < 0 || j < 0 || j >= adik.length) { showToast(arah < 0 ? 'Fakta ini sudah paling atas.' : 'Fakta ini sudah paling bawah.', 2000); return; }
+    [adik[i], adik[j]] = [adik[j], adik[i]];
+    const asas = Date.now();
+    const batch = writeBatch(db);
+    adik.forEach((x, k) => batch.update(doc(db, 'users', currentUser.uid, 'drawer', x.id), { susunan: asas + k }));
+    await batch.commit();
+  }
+  async function pktPadam(id) {
+    const d = pktLaci(id);
+    if (!d) return;
+    const P = pktPokok(d.topicId);
+    const sub = [];
+    const kumpul = x => { sub.push(x); (P.anak.get(x.id) || []).forEach(kumpul); };
+    kumpul(d);
+    const n = sub.length - 1;
+    if (!confirm(`Padam fakta "${d.title || '(tiada nama)'}"?` + (n ? `\n\n${n} cabang anak di bawahnya juga akan dipadam.` : '') + '\n\nData akan disimpan dalam Tong Sampah 30 hari.')) return;
+    pktTutupMenu();
+    if (pkt.faktaId && sub.some(x => x.id === pkt.faktaId)) pktTutupFakta();
+    for (const x of sub) await hantarKeTrashUniversal('drawer', x.id, x, x.title || 'Fakta');
+    for (let i = 0; i < sub.length; i += 400) {
+      const batch = writeBatch(db);
+      sub.slice(i, i + 400).forEach(x => batch.delete(doc(db, 'users', currentUser.uid, 'drawer', x.id)));
+      await batch.commit();
+    }
+    showToast('🗑️ Disimpan dalam Tong Sampah 30 hari.');
+  }
+
+  // ── MULA MENGHAFAL: topik jadi aktif dan Kindle diberitahu fakta mana ──
+  async function pktMula(id) {
+    const d = pktLaci(id);
+    if (!d || !currentUser) return;
+    const tid = d.topicId;
+    const P = pktPokok(tid);
+    let sasaran = d;
+    if (!pktIsi(d).length) {
+      const sub = [];
+      const kumpul = x => { (P.anak.get(x.id) || []).forEach(k => { sub.push(k); kumpul(k); }); };
+      kumpul(d);
+      const berisi = sub.filter(x => pktIsi(x).length);
+      sasaran = berisi.find(x => P.status.get(x.id) !== 'hijau') || berisi[0];
+      if (!sasaran) { showToast('⚠️ Fakta ini belum ada isi. Buka dan tambah isi dahulu.', 3500); return; }
+    }
+    const reset = { lastIndex: 0, lastDrawerId: null, lastItemIndex: null, phoneFaktaPos: null, kindleFid: null };
+    const batch = writeBatch(db);
+    const dahTutup = new Set();
+    const aktifSnap = await getDocs(query(collection(db, 'users', currentUser.uid, 'topics'), where('isActive', '==', true)));
+    aktifSnap.forEach(x => { if (x.id !== tid) { batch.update(x.ref, { isActive: false, ...reset }); dahTutup.add(x.id); } });
+    allTopics.filter(t => t.isActive && t.id !== tid && !dahTutup.has(t.id))
+      .forEach(t => batch.update(doc(db, 'users', currentUser.uid, 'topics', t.id), { isActive: false, ...reset }));
+    const now = Date.now();
+    batch.update(doc(db, 'users', currentUser.uid, 'topics', tid), { isActive: true, aktifAt: now, ...reset, modPokok: true, pokokFaktaId: sasaran.id, pokokMulaAt: now });
+    await batch.commit();
+    showToast('▶ "' + (sasaran.title || 'Fakta') + '" dihantar ke Kindle. Buka Laci Fakta di Kindle untuk mula menghafal.', 5000);
+  }
+
+  // ── PAGE FAKTA ──
+  function pktBukaFakta(id) {
+    pkt.faktaId = id;
+    pktEl('pkt-cari').value = '';
+    pktEl('pkt-cari-hasil').style.display = 'none';
+    pktEl('pkt-fakta-modal').style.display = 'block';
+    pktEl('pkt-fakta-modal').scrollTop = 0;
+    pktFaktaRender();
+  }
+  function pktTutupFakta() {
+    pkt.faktaId = null;
+    pktEl('pkt-fakta-modal').style.display = 'none';
+  }
+  function pktSedangTaip() {
+    const a = document.activeElement;
+    return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.closest('#pkt-fakta-modal'));
+  }
+  function pktFaktaRender() {
+    const d = pktLaci(pkt.faktaId);
+    const box = pktEl('pkt-fakta-isi');
+    if (!d) { pktTutupFakta(); return; }
+    pkt.perluLukis = false;
+    const t = pktTopik(d.topicId);
+    const P = pktPokok(d.topicId);
+    const s = P.status.get(d.id) || 'kosong';
+    const items = Array.isArray(d.items) ? d.items : [];
+    const kids = P.anak.get(d.id) || [];
+    const indukId = P.induk.get(d.id) || '';
+    const induk = indukId ? pktLaci(indukId) : null;
+    let sambung = '';
+    if (induk) {
+      const i = (induk.items || []).findIndex(it => it && d.parentIsiFid != null && String(it.fid) === String(d.parentIsiFid));
+      sambung = `Cabang daripada <button type="button" class="pkt-pautan" data-pkt-buka="${pktEsc(induk.id)}">${pktEsc(induk.title || '(tiada nama)')}</button>` + (i >= 0 ? `, isi ${i + 1}` : '');
+    }
+    const adaSJ = !!(String(d.soalan || '').trim() || String(d.jawapan || '').trim());
+    const sjBuka = pkt.sjBuka === d.id;
+    const anakPadaIsi = fid => kids.filter(k => k.parentIsiFid != null && String(k.parentIsiFid) === String(fid));
+    const pilihanSambung = k => {
+      let o = `<option value="">Fakta ini</option>`;
+      items.forEach((it, i) => { if (it && it.fid != null) o += `<option value="${pktEsc(it.fid)}"${String(k.parentIsiFid) === String(it.fid) ? ' selected' : ''}>Isi ${i + 1}</option>`; });
+      return o;
+    };
+    box.innerHTML = `
+      <div style="background:rgba(15,23,42,0.9);border:2px solid ${PKT_WARNA[s]};border-radius:14px;padding:12px;margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;">
+          <div style="min-width:0;">
+            <div style="font-size:0.7rem;color:#c4b5fd;">Bab: ${pktEsc((t && t.name) || '')}</div>
+            ${sambung ? `<div style="font-size:0.7rem;color:#a5b4fc;margin-top:2px;">${sambung}</div>` : ''}
+            <div style="font-size:1.1rem;font-weight:700;color:#f8fafc;margin-top:4px;word-break:break-word;">${pktEsc(d.title || '(tiada nama)')}</div>
+            <div style="font-size:0.72rem;font-weight:700;color:${PKT_WARNA[s]};margin-top:3px;">${pktEsc(pktTeksStatus(d, s))}</div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" data-pkt-f="tutup" style="flex-shrink:0;">← Peta</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px;">
+          <button type="button" class="btn btn-sm" data-pkt-f="mula" style="flex:2;background:linear-gradient(135deg,#16a34a,#15803d);border:none;color:#fff;font-weight:700;">▶ Mula menghafal</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-pkt-f="format" style="flex:1;border-color:#22d3ee;color:#67e8f9;">📄 Format</button>
+        </div>
+        <div style="font-size:0.68rem;color:var(--subtext);margin-top:6px;">Nama fakta, susunan dan butang padam ada pada peta. Tekan kotak fakta di peta.</div>
+      </div>
+
+      <button type="button" class="btn btn-secondary btn-sm" data-pkt-f="sj" style="width:100%;margin-bottom:8px;border-color:#22d3ee;color:${adaSJ ? '#67e8f9' : 'var(--subtext)'};">❓ Soalan dan jawapan fakta ini${adaSJ ? ' ✓' : ''}</button>
+      <div style="display:${sjBuka ? 'block' : 'none'};background:rgba(34,211,238,0.06);border:1px solid rgba(34,211,238,0.35);border-radius:10px;padding:10px;margin-bottom:12px;">
+        <div class="pkt-label">Soalan</div>
+        <textarea class="pkt-sj drawer-notes" data-medan="soalan" placeholder="Contoh: Apakah maksud perniagaan?" style="min-height:50px;width:100%;resize:vertical;margin-bottom:8px;">${pktEsc(d.soalan)}</textarea>
+        <div class="pkt-label">Jawapan</div>
+        <textarea class="pkt-sj drawer-notes" data-medan="jawapan" placeholder="Tulis jawapan..." style="min-height:70px;width:100%;resize:vertical;">${pktEsc(d.jawapan)}</textarea>
+      </div>
+
+      <div style="font-size:0.85rem;font-weight:700;color:#e2e8f0;margin:4px 0 8px;">Isi fakta (${pktIsi(d).length} isi akan dihafal)</div>
+      ${items.length ? '' : '<div class="empty-state" style="margin-bottom:8px;">Fakta ini belum ada isi. Tekan "+ Tambah isi".</div>'}
+      ${items.map((it, i) => {
+        const p = pktPecah(it && it.ayat);
+        const ank = it && it.fid != null ? anakPadaIsi(it.fid) : [];
+        const siap = !!(d.hafal && (d.hafal.isiSiap || []).map(String).includes(String(it && it.fid)));
+        return `<div class="pkt-isi-kad" data-idx="${i}" data-fid="${pktEsc(it && it.fid != null ? it.fid : '')}" style="background:rgba(30,41,59,0.6);border:1px solid ${siap ? 'rgba(34,197,94,0.6)' : 'var(--border-soft)'};border-radius:10px;padding:10px;margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-size:0.78rem;font-weight:700;color:#a5b4fc;">Isi ${i + 1}${siap ? ' <span style="color:#86efac;">(sudah dihafal)</span>' : ''} <span style="color:#fcd34d;font-weight:400;font-size:0.68rem;">${it && it.fid != null ? 'ID ' + pktEsc(it.fid) : 'ID belum ada'}</span></span>
+            <button type="button" class="btn btn-secondary btn-sm" data-pkt-isi="padam" style="color:var(--danger);border-color:var(--danger);padding:1px 9px;font-size:0.7rem;">✕</button>
+          </div>
+          <div class="pkt-label">Ayat fakta (Bahasa Melayu)</div>
+          <textarea class="pkt-bm drawer-notes" placeholder="Contoh: sesuatu aktiviti" style="min-height:48px;width:100%;resize:vertical;margin-bottom:6px;">${pktEsc(p.bm)}</textarea>
+          <div class="pkt-label">Terjemahan (Bahasa Inggeris)</div>
+          <textarea class="pkt-bi drawer-notes" placeholder="Contoh: an activity" style="min-height:40px;width:100%;resize:vertical;margin-bottom:6px;">${pktEsc(p.bi)}</textarea>
+          <div class="pkt-label">Kata kunci (keluar bila tekan butang Keyword di Kindle)</div>
+          <input class="pkt-kk" value="${pktEsc(p.kk)}" placeholder="Contoh: aktiviti" style="width:100%;box-sizing:border-box;background:rgba(0,0,0,0.3);border:1px solid var(--border-soft);border-radius:8px;color:#e5e7eb;padding:7px 9px;margin-bottom:8px;outline:none;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+            <button type="button" class="btn btn-secondary btn-sm" data-pkt-isi="g1" style="flex:1;font-size:0.72rem;border-color:#f59e0b;color:${it && it.imageUrl ? '#fcd34d' : 'var(--subtext)'};">🖼️ Gambar 1 ${it && it.imageUrl ? '✓' : ''}</button>
+            ${it && it.imageUrl ? `<button type="button" class="btn btn-secondary btn-sm" data-pkt-isi="b1" style="font-size:0.68rem;color:var(--danger);border-color:var(--danger);">✕ Gambar 1</button>` : ''}
+            <button type="button" class="btn btn-secondary btn-sm" data-pkt-isi="g2" style="flex:1;font-size:0.72rem;border-color:#a78bfa;color:${it && it.imageUrl11 ? '#c4b5fd' : 'var(--subtext)'};">🖼️ Gambar 2 ${it && it.imageUrl11 ? '✓' : ''}</button>
+            ${it && it.imageUrl11 ? `<button type="button" class="btn btn-secondary btn-sm" data-pkt-isi="b2" style="font-size:0.68rem;color:var(--danger);border-color:var(--danger);">✕ Gambar 2</button>` : ''}
+          </div>
+          ${it && it.imageUrl ? `<img src="${pktEsc(it.imageUrl)}" style="width:100%;border-radius:8px;margin-bottom:6px;opacity:0.9;">` : ''}
+          ${it && it.imageUrl11 ? `<img src="${pktEsc(it.imageUrl11)}" style="width:100%;border-radius:8px;margin-bottom:6px;opacity:0.9;">` : ''}
+          ${ank.length ? `<div style="font-size:0.72rem;color:#86efac;margin-bottom:6px;">Cabang anak pada isi ini: ${ank.map(k => `<button type="button" class="pkt-pautan" data-pkt-buka="${pktEsc(k.id)}">${pktEsc(k.title || '(tiada nama)')}</button>`).join(', ')}</div>` : ''}
+          <button type="button" class="btn btn-secondary btn-sm" data-pkt-isi="anak" style="width:100%;font-size:0.72rem;border-color:#22c55e;color:#86efac;">+ Cabang anak pada isi ini</button>
+        </div>`;
+      }).join('')}
+      <button type="button" class="btn btn-secondary btn-sm" data-pkt-f="tambah-isi" style="width:100%;border-color:#6366f1;color:#a5b4fc;margin-bottom:14px;">+ Tambah isi</button>
+
+      <div style="background:rgba(34,197,94,0.06);border:1px solid rgba(34,197,94,0.35);border-radius:10px;padding:10px;">
+        <div style="font-size:0.85rem;font-weight:700;color:#86efac;margin-bottom:6px;">Cabang anak fakta ini</div>
+        ${kids.length ? kids.map(k => `<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+            <button type="button" class="btn btn-secondary btn-sm" data-pkt-buka="${pktEsc(k.id)}" style="flex:1;min-width:0;text-align:left;border-color:${PKT_WARNA[P.status.get(k.id) || 'kosong']};overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${pktEsc(k.title || '(tiada nama)')}</button>
+            <select class="pkt-sambung" data-anak="${pktEsc(k.id)}" style="flex-shrink:0;background:#0f172a;color:#e5e7eb;border:1px solid var(--border-soft);border-radius:8px;padding:5px;">${pilihanSambung(k)}</select>
+          </div>`).join('') + '<div style="font-size:0.66rem;color:var(--subtext);margin-bottom:6px;">Kotak pilihan di kanan menentukan garis peta keluar dari fakta ini atau dari isi tertentu.</div>'
+          : '<div style="font-size:0.72rem;color:var(--subtext);margin-bottom:6px;">Belum ada cabang anak.</div>'}
+        <button type="button" class="btn btn-secondary btn-sm" data-pkt-f="tambah-anak" style="width:100%;border-color:#22c55e;color:#86efac;">+ Cabang anak pada fakta ini</button>
+      </div>`;
+    if (pkt.fokusIsiBaru) {
+      pkt.fokusIsiBaru = false;
+      const kad = box.querySelectorAll('.pkt-isi-kad');
+      const akhir = kad[kad.length - 1];
+      if (akhir) { akhir.scrollIntoView({ block: 'center' }); akhir.querySelector('.pkt-bm')?.focus(); }
+    }
+  }
+
+  // Baca data terkini, ubah, kemudian kemas kini salinan tempatan serta-merta supaya
+  // tekan butang terus selepas menaip tidak menimpa teks yang baru ditaip.
+  // Tidak menunggu pelayan: semasa tiada internet tulisan tetap beratur mengikut susunan.
+  function pktSimpanItems(id, ubah) {
+    const d = pktLaci(id);
+    if (!d) return Promise.resolve();
+    const items = (Array.isArray(d.items) ? d.items : []).map(x => ({ ...x }));
+    if (ubah(items) === false) return Promise.resolve();
+    d.items = items;
+    return updateDoc(doc(db, 'users', currentUser.uid, 'drawer', id), { items })
+      .catch(err => showToast('❌ Gagal simpan: ' + (err && err.message ? err.message : err), 4000));
+  }
+  // Cari isi ikut ID (fid) dahulu, kemudian ikut kedudukan — selamat walaupun senarai berubah
+  const pktCariIsi = (items, fid, idx) => {
+    if (fid !== '' && fid != null) { const i = items.findIndex(x => x && String(x.fid) === String(fid)); if (i >= 0) return i; }
+    return idx < items.length ? idx : -1;
+  };
+  const pktLaluanGambar = (id, fid, jenis) => `users/${currentUser.uid}/fakta_images/${id}_f${fid}${jenis === 2 ? '_11' : ''}.jpg`;
+
+  // Simpan bila keluar dari kotak (change) — tiga medan digabung jadi "BM = BI = Kata kunci"
+  pktEl('pkt-fakta-isi')?.addEventListener('change', async e => {
+    const el = e.target;
+    const id = pkt.faktaId;
+    try {
+      if (el.classList.contains('pkt-bm') || el.classList.contains('pkt-bi') || el.classList.contains('pkt-kk')) {
+        const kad = el.closest('.pkt-isi-kad');
+        const ayat = pktGabung(kad.querySelector('.pkt-bm').value, kad.querySelector('.pkt-bi').value, kad.querySelector('.pkt-kk').value);
+        await pktSimpanItems(id, items => {
+          const i = pktCariIsi(items, kad.dataset.fid, parseInt(kad.dataset.idx, 10));
+          if (i < 0 || items[i].ayat === ayat) return false;
+          items[i].ayat = ayat;
+        });
+      } else if (el.classList.contains('pkt-sj')) {
+        const d = pktLaci(id);
+        if (d && (d[el.dataset.medan] || '') !== el.value) await updateDoc(doc(db, 'users', currentUser.uid, 'drawer', id), { [el.dataset.medan]: el.value });
+      } else if (el.classList.contains('pkt-sambung')) {
+        await updateDoc(doc(db, 'users', currentUser.uid, 'drawer', el.dataset.anak), { parentIsiFid: el.value === '' ? null : Number(el.value) });
+        showToast('Sambungan cabang anak dikemas kini.', 2000);
+      }
+    } catch (err) {
+      showToast('❌ Gagal simpan: ' + (err && err.message ? err.message : err), 4000);
+    }
+  });
+  // Lukis semula bila pengguna berhenti menaip (kalau ada perubahan dari Kindle / peranti lain)
+  pktEl('pkt-fakta-modal')?.addEventListener('focusout', () => {
+    setTimeout(() => { if (pkt.perluLukis && pktFaktaBuka() && !pktSedangTaip()) pktFaktaRender(); }, 350);
+  });
+
+  pktEl('pkt-fakta-isi')?.addEventListener('click', async e => {
+    const id = pkt.faktaId;
+    const d = pktLaci(id);
+    if (!d) return;
+    try {
+      const buka = e.target.closest('[data-pkt-buka]');
+      if (buka) { pktBukaFakta(buka.dataset.pktBuka); return; }
+      const f = e.target.closest('[data-pkt-f]');
+      if (f) {
+        const a = f.dataset.pktF;
+        if (a === 'tutup') pktTutupFakta();
+        else if (a === 'mula') await pktMula(id);
+        else if (a === 'format') pktBukaFormat(d.topicId, id);
+        else if (a === 'sj') { pkt.sjBuka = pkt.sjBuka === id ? null : id; pktFaktaRender(); }
+        else if (a === 'tambah-isi') {
+          pkt.fokusIsiBaru = true;
+          pktSimpanItems(id, items => { items.push({ ayat: '', imageUrl: '' }); });
+        }
+        else if (a === 'tambah-anak') await pktTambah(d.topicId, id, null);
+        return;
+      }
+      const b = e.target.closest('[data-pkt-isi]');
+      if (!b) return;
+      const kad = b.closest('.pkt-isi-kad');
+      const items = Array.isArray(d.items) ? d.items : [];
+      const i = pktCariIsi(items, kad.dataset.fid, parseInt(kad.dataset.idx, 10));
+      if (i < 0) return;
+      const it = items[i];
+      const a = b.dataset.pktIsi;
+      if (a === 'padam') {
+        const P = pktPokok(d.topicId);
+        const ank = (P.anak.get(id) || []).filter(k => it.fid != null && String(k.parentIsiFid) === String(it.fid));
+        const ada = String(it.ayat || '').trim() || it.imageUrl || it.imageUrl11;
+        if (ada && !confirm(`Padam isi ${i + 1}?` + (it.imageUrl || it.imageUrl11 ? '\n\nGambar isi ini juga akan dipadam.' : '') + (ank.length ? `\n\n${ank.length} cabang anak pada isi ini akan disambung terus pada fakta.` : ''))) return;
+        if (it.fid != null) {
+          if (it.imageUrl) deleteObject(ref(storage, pktLaluanGambar(id, it.fid, 1))).catch(() => {});
+          if (it.imageUrl11) deleteObject(ref(storage, pktLaluanGambar(id, it.fid, 2))).catch(() => {});
+        }
+        pktSimpanItems(id, xs => { const j = pktCariIsi(xs, kad.dataset.fid, parseInt(kad.dataset.idx, 10)); if (j < 0) return false; xs.splice(j, 1); });
+        if (ank.length) {
+          const batch = writeBatch(db);
+          ank.forEach(k => batch.update(doc(db, 'users', currentUser.uid, 'drawer', k.id), { parentIsiFid: null }));
+          batch.commit().catch(err => showToast('❌ ' + err.message, 4000));
+        }
+      } else if (a === 'anak') {
+        if (it.fid == null) { showToast('⏳ Isi ini belum dapat ID. Cuba lagi sebentar.', 2500); return; }
+        await pktTambah(d.topicId, id, it.fid);
+      } else if (a === 'g1' || a === 'g2') {
+        if (it.fid == null) { showToast('⏳ Isi ini belum dapat ID. Cuba lagi sebentar.', 2500); return; }
+        const jenis = a === 'g1' ? 1 : 2;
+        const fid = it.fid;
+        const input = document.createElement('input');
+        input.type = 'file'; input.accept = 'image/*';
+        input.addEventListener('change', ev => {
+          const file = ev.target.files[0];
+          if (!file) return;
+          bukaCropTool(file, async blob => {
+            const rW = blob._ratioW || cropRatioW || 16, rH = blob._ratioH || cropRatioH || 9;
+            showToast('⏳ Memuat naik gambar...', 0);
+            try {
+              const tugas = uploadBytesResumable(ref(storage, pktLaluanGambar(id, fid, jenis)), blob);
+              tugas.on('state_changed', null, err => showToast('❌ Gagal muat naik: ' + err.message), async () => {
+                const url = await getDownloadURL(tugas.snapshot.ref);
+                await pktSimpanItems(id, xs => {
+                  const j = xs.findIndex(x => x && String(x.fid) === String(fid));
+                  if (j < 0) return false;
+                  if (jenis === 1) { xs[j].imageUrl = url; xs[j].imgRatioW = rW; xs[j].imgRatioH = rH; } else xs[j].imageUrl11 = url;
+                });
+                showToast('✅ Gambar disimpan.');
+              });
+            } catch (err) { showToast('❌ Gagal: ' + err.message); }
+          });
+        });
+        input.click();
+      } else if (a === 'b1' || a === 'b2') {
+        const jenis = a === 'b1' ? 1 : 2;
+        if (!confirm(`Buang Gambar ${jenis} isi ini?`)) return;
+        if (it.fid != null) deleteObject(ref(storage, pktLaluanGambar(id, it.fid, jenis))).catch(() => {});
+        await pktSimpanItems(id, xs => {
+          const j = pktCariIsi(xs, kad.dataset.fid, parseInt(kad.dataset.idx, 10));
+          if (j < 0) return false;
+          if (jenis === 1) xs[j].imageUrl = ''; else xs[j].imageUrl11 = '';
+        });
+        showToast('🗑️ Gambar dibuang.');
+      }
+    } catch (err) {
+      showToast('❌ ' + (err && err.message ? err.message : err), 4000);
+    }
+  });
+
+  // Kotak carian di atas page fakta: cari fakta lain dalam bab yang sama (nama atau isi)
+  pktEl('pkt-cari')?.addEventListener('input', () => {
+    const q = pktNorm(pktEl('pkt-cari').value);
+    const hasil = pktEl('pkt-cari-hasil');
+    const d = pktLaci(pkt.faktaId);
+    if (!q || !d) { hasil.style.display = 'none'; hasil.innerHTML = ''; return; }
+    const kata = q.split(' ');
+    const P = pktPokok(d.topicId);
+    const jumpa = P.urutan.filter(x => {
+      const teks = pktNorm(x.title) + ' ' + (x.items || []).map(it => pktNorm(it && it.ayat)).join(' ');
+      return kata.every(k => teks.includes(k));
+    }).slice(0, 25);
+    hasil.innerHTML = jumpa.length
+      ? jumpa.map(x => `<button type="button" data-pkt-hasil="${pktEsc(x.id)}" style="display:block;width:100%;text-align:left;background:transparent;border:none;border-bottom:1px solid rgba(148,163,184,0.15);color:#e5e7eb;padding:8px 10px;font-size:0.82rem;"><span style="color:${PKT_WARNA[P.status.get(x.id) || 'kosong']};">●</span> ${pktEsc(x.title || '(tiada nama)')}</button>`).join('')
+      : '<div style="padding:8px 10px;font-size:0.78rem;color:#f87171;">Tiada fakta sepadan dalam bab ini.</div>';
+    hasil.style.display = 'block';
+  });
+  pktEl('pkt-cari-hasil')?.addEventListener('click', e => {
+    const b = e.target.closest('[data-pkt-hasil]');
+    if (b) pktBukaFakta(b.dataset.pktHasil);
+  });
+
+  // ── FORMAT (pokok jadi teks Jana Pukal) ──
+  // "#" ikut lapis (# = cabang utama, ## = anak, ### = cucu ...). Isi guna "-" sebanyak bilangan "#" fakta itu.
+  // Cabang anak yang disambung pada satu isi ditulis TERUS selepas isi itu (tanpa baris kosong).
+  // Cabang anak yang disambung pada fakta ditulis selepas satu baris kosong.
+  function pktKeFormat(tid, akarId) {
+    const P = pktPokok(tid);
+    const t = pktTopik(tid);
+    const L = ['Bab: ' + ((t && t.name) || '')];
+    const tulis = (d, aras, rapat) => {
+      if (!rapat) L.push('');
+      L.push('#'.repeat(aras) + ' ' + String(d.title || '(tiada nama)').replace(/\s*\n\s*/g, ' ').trim());
+      const sj = (huruf, v) => { const x = String(v || '').trim(); if (x) { const b = x.split('\n'); L.push(huruf + ': ' + b[0].trim()); b.slice(1).forEach(y => { if (y.trim()) L.push(y.trim()); }); } };
+      sj('S', d.soalan); sj('J', d.jawapan);
+      const kids = P.anak.get(d.id) || [];
+      const isi = pktIsi(d);
+      const fids = new Set(isi.map(it => String(it.fid)));
+      isi.forEach(it => {
+        L.push('-'.repeat(aras) + ' ' + pktNormalIsi(it.ayat));
+        kids.filter(k => k.parentIsiFid != null && String(k.parentIsiFid) === String(it.fid)).forEach(k => tulis(k, aras + 1, true));
+      });
+      kids.filter(k => k.parentIsiFid == null || !fids.has(String(k.parentIsiFid))).forEach(k => tulis(k, aras + 1, false));
+    };
+    if (akarId) { const d = pktLaci(akarId); if (d) tulis(d, 1, false); }
+    else (P.anak.get('') || []).forEach(d => tulis(d, 1, false));
+    return L.join('\n');
+  }
+  function pktBukaFormat(tid, akarId) {
+    const t = pktTopik(tid), d = akarId ? pktLaci(akarId) : null;
+    pktEl('pkt-format-tajuk').textContent = d ? 'Fakta: ' + (d.title || '') : 'Bab: ' + ((t && t.name) || '');
+    pktEl('pkt-format-teks').value = pktKeFormat(tid, akarId);
+    pktEl('pkt-format-modal').style.display = 'flex';
+  }
+  pktEl('pkt-format-tutup')?.addEventListener('click', () => { pktEl('pkt-format-modal').style.display = 'none'; });
+  pktEl('pkt-format-salin')?.addEventListener('click', async () => {
+    const ta = pktEl('pkt-format-teks');
+    try { await navigator.clipboard.writeText(ta.value); showToast('📋 Format disalin.'); }
+    catch (e) {
+      ta.removeAttribute('readonly'); ta.focus(); ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e2) {}
+      ta.setAttribute('readonly', 'readonly');
+      showToast(ok ? '📋 Format disalin.' : '⚠️ Tekan lama pada teks untuk salin sendiri.');
+    }
+  });
+
+  // ── JANA PUKAL POKOK (teks jadi pokok) ──
+  // Mod ketat bila ada isi bertanda "--" atau lebih: isi milik fakta yang bilangan "#"-nya sama dengan bilangan "-".
+  // Kalau semua isi guna satu "-" sahaja, isi milik fakta yang paling akhir ditulis.
+  // Tajuk boleh hujung "@2" untuk sambung pada isi 2 fakta induk.
+  function pktParse(teks) {
+    const baris = String(teks || '').replace(/\r/g, '').split('\n');
+    const ketat = baris.some(b => /^\s*-{2,}\s*\S/.test(b) && !/^\s*-+\s*(S|J)\s*:/i.test(b));
+    const nod = [];
+    const tindan = [];
+    let babNama = '';
+    let akhir = null;
+    for (const b of baris) {
+      const t = b.trim();
+      if (!t) { akhir = null; continue; }
+      let m = t.match(/^bab\s*:\s*(.*)$/i);
+      if (m) { babNama = m[1].trim(); akhir = null; continue; }
+      m = t.match(/^(#{1,9})\s*(.+?)\s*$/);
+      if (m) {
+        const aras = m[1].length;
+        let nama = m[2].replace(/\s*[:;]+\s*$/, '').trim();
+        let eksplisit = null;
+        const mA = nama.match(/\s*@\s*(\d+)\s*$/);
+        if (mA) { eksplisit = parseInt(mA[1], 10); nama = nama.slice(0, mA.index).trim(); }
+        while (tindan.length && nod[tindan[tindan.length - 1]].aras >= aras) tindan.pop();
+        const induk = tindan.length ? tindan[tindan.length - 1] : null;
+        let sambung = null;
+        if (induk !== null) {
+          if (eksplisit) sambung = eksplisit;
+          else if (akhir && akhir.jenis === 'isi' && akhir.pemilik === induk) sambung = nod[induk].isi.length;
+        }
+        nod.push({ nama: nama || '(tiada nama)', aras, induk, isi: [], soalan: '', jawapan: '', sambung });
+        tindan.push(nod.length - 1);
+        akhir = { jenis: 'tajuk' };
+        continue;
+      }
+      if (!tindan.length) continue;
+      m = t.match(/^-*\s*(S|J)\s*:\s*(.*)$/i);
+      if (m) {
+        const pemilik = tindan[tindan.length - 1];
+        const medan = m[1].toUpperCase() === 'S' ? 'soalan' : 'jawapan';
+        nod[pemilik][medan] = m[2].trim();
+        akhir = { jenis: 'medan', pemilik, medan };
+        continue;
+      }
+      m = t.match(/^(-+)\s*(.+)$/);
+      if (m) {
+        let pemilik = tindan[tindan.length - 1];
+        if (ketat) {
+          const k = m[1].length;
+          for (let i = tindan.length - 1; i >= 0; i--) if (nod[tindan[i]].aras === k) { pemilik = tindan[i]; break; }
+        }
+        nod[pemilik].isi.push(pktNormalIsi(m[2]));
+        akhir = { jenis: 'isi', pemilik };
+        continue;
+      }
+      if (akhir && akhir.jenis === 'medan') nod[akhir.pemilik][akhir.medan] += '\n' + t;
+    }
+    return { babNama, nod };
+  }
+  function pktPratonton() {
+    const h = pktParse(pktEl('pkt-jana-teks').value);
+    pkt.jana = h;
+    const prev = pktEl('pkt-jana-pratonton');
+    if (!h.nod.length) { prev.textContent = 'Belum ada fakta dijumpai. Setiap fakta mesti bermula dengan tanda #.'; prev.style.color = '#94a3b8'; return; }
+    const jumIsi = h.nod.reduce((s, n) => s + n.isi.length, 0);
+    const sedia = pktFaktaBab(pkt.topikId).length;
+    const L = [`${h.nod.length} fakta dan ${jumIsi} isi akan ditambah pada bab ini.`];
+    if (sedia) L.push(`Bab ini sudah ada ${sedia} fakta. Fakta baharu ditambah, yang sedia ada tidak diganti.`);
+    L.push('');
+    h.nod.slice(0, 60).forEach(n => {
+      const ind = n.induk !== null ? h.nod[n.induk] : null;
+      const sambung = ind && n.sambung ? ` (disambung pada isi ${n.sambung} ${ind.nama})` : '';
+      L.push('  '.repeat(n.aras - 1) + n.nama + ` [${n.isi.length} isi]` + sambung + (n.soalan ? ' [ada soalan]' : ''));
+    });
+    if (h.nod.length > 60) L.push(`... dan ${h.nod.length - 60} fakta lagi`);
+    prev.textContent = L.join('\n');
+    prev.style.color = '#67e8f9';
+  }
+  pktEl('pkt-jana-teks')?.addEventListener('input', pktPratonton);
+  pktEl('pkt-jana-batal')?.addEventListener('click', () => { pktEl('pkt-jana-modal').style.display = 'none'; });
+  pktEl('pkt-jana-simpan')?.addEventListener('click', async () => {
+    const tid = pkt.topikId;
+    if (!currentUser || !tid) return;
+    const h = pktParse(pktEl('pkt-jana-teks').value);
+    if (!h.nod.length) { showToast('⚠️ Tiada fakta dijumpai. Setiap fakta mesti bermula dengan tanda #.', 3500); return; }
+    const btn = pktEl('pkt-jana-simpan');
+    btn.disabled = true;
+    try {
+      showToast('⏳ Menjana ' + h.nod.length + ' fakta...', 0);
+      const jumIsi = h.nod.reduce((s, n) => s + n.isi.length, 0);
+      // Tempah ID baris dahulu supaya cabang anak boleh disambung pada isi yang betul
+      let mula = 1;
+      if (jumIsi) {
+        await runTransaction(db, async tx => {
+          const k = await tx.get(_fidKaunterRef());
+          mula = (k.exists() && k.data().seterusnya) || 1;
+          tx.set(_fidKaunterRef(), { seterusnya: mula + jumIsi, updatedAt: Date.now() }, { merge: true });
+        });
+      }
+      let f = mula;
+      const now = Date.now();
+      const col = collection(db, 'users', currentUser.uid, 'drawer');
+      const refs = h.nod.map(() => doc(col));
+      h.nod.forEach(n => { n.items = n.isi.map(a => ({ fid: f++, ayat: a, imageUrl: '' })); });
+      const ops = [];
+      h.nod.forEach((n, i) => {
+        let parentIsiFid = null;
+        if (n.induk !== null && n.sambung) { const it = h.nod[n.induk].items[n.sambung - 1]; if (it) parentIsiFid = it.fid; }
+        const data = {
+          title: n.nama, items: n.items, notes: '', repeatCount: 0, topicId: tid, createdAt: now + i,
+          pokok: true, parentId: n.induk !== null ? refs[n.induk].id : null, parentIsiFid, susunan: now + i
+        };
+        if (n.soalan) data.soalan = n.soalan;
+        if (n.jawapan) data.jawapan = n.jawapan;
+        ops.push(b => b.set(refs[i], data));
+        n.items.forEach(it => ops.push(b => b.set(_fidBukuRef(it.fid), {
+          fid: it.fid, status: 'aktif', drawerId: refs[i].id, topicId: tid, slide: n.nama, ayat: _fidRingkas(it.ayat), dibuatAt: now
+        })));
+      });
+      const t = pktTopik(tid);
+      ops.push(b => b.update(doc(db, 'users', currentUser.uid, 'topics', tid), (!t || !t.name) && h.babNama ? { modPokok: true, name: h.babNama } : { modPokok: true }));
+      await _fidTulisPukal(ops);
+      pktEl('pkt-jana-modal').style.display = 'none';
+      showToast(`✅ ${h.nod.length} fakta dan ${jumIsi} isi ditambah pada peta.`, 4000);
+    } catch (err) {
+      showToast('❌ Gagal jana: ' + (err && err.message ? err.message : err), 5000);
+    }
+    btn.disabled = false;
+  });
+
+  // ── BUTANG ATAS PETA ──
+  pktEl('pkt-btn-tutup')?.addEventListener('click', pktTutupPeta);
+  pktEl('pkt-btn-tambah')?.addEventListener('click', () => pktTambah(pkt.topikId, null, null).catch(e => showToast('❌ ' + e.message)));
+  pktEl('pkt-btn-format')?.addEventListener('click', () => pktBukaFormat(pkt.topikId, null));
+  pktEl('pkt-btn-jana')?.addEventListener('click', () => {
+    pktEl('pkt-jana-teks').value = '';
+    pktPratonton();
+    pktEl('pkt-jana-modal').style.display = 'flex';
+  });
+  pktEl('pkt-zoom-masuk')?.addEventListener('click', () => pktZum(1.25));
+  pktEl('pkt-zoom-keluar')?.addEventListener('click', () => pktZum(1 / 1.25));
+  pktEl('pkt-zoom-pusat')?.addEventListener('click', () => { pkt.pusatUntuk = null; pktLukisPeta(); });
+  pktEl('btn-buka-peta-bab')?.addEventListener('click', () => pktBukaPeta(currentTopicId));
+
+  // ── PANDUAN DI PAGE SEM: 1. sambung bab belum siap, 2. SR bab yang sudah sampai masa ──
+  function pktPanduan() {
+    const box = pktEl('pkt-panduan');
+    if (!box) return;
+    const bab = allTopics.filter(t => t.modPokok || allDrawers.some(d => d.pokok && d.topicId === t.id));
+    if (!bab.length) { box.style.display = 'none'; box.innerHTML = ''; return; }
+    const sambung = [], tiba = [];
+    let akanDatang = null;
+    bab.forEach(t => {
+      const P = pktPokok(t.id);
+      if (!P.berisi.length) return;
+      if (!P.lengkap) {
+        if (t.isActive || P.berisi.some(d => P.status.get(d.id) !== 'merah')) sambung.push({ t, P });
+        return;
+      }
+      const sr = pktInfoSR(t.id, P);
+      if (sr.tiba) tiba.push({ t, P, sr });
+      else if (!akanDatang || sr.due < akanDatang.sr.due) akanDatang = { t, P, sr };
+    });
+    tiba.sort((a, b) => a.sr.due - b.sr.due);
+    const subjek = t => (allSubjects.find(s => s.id === t.subjectId) || {}).name || '';
+    const baris = (x, teks) => `<div style="display:flex;gap:8px;align-items:center;background:rgba(0,0,0,0.25);border-radius:10px;padding:8px 10px;margin-bottom:6px;">
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:0.66rem;color:var(--subtext);">${pktEsc(subjek(x.t))}</div>
+          <div style="font-size:0.85rem;font-weight:700;color:#e2e8f0;word-break:break-word;">${pktEsc(x.t.name || '(tiada nama)')}</div>
+          <div style="font-size:0.7rem;color:#a5b4fc;">${pktEsc(teks)}</div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" data-pkt-peta="${pktEsc(x.t.id)}" style="flex-shrink:0;border-color:#22c55e;color:#86efac;">🌳 Peta</button>
+      </div>`;
+    box.style.display = 'block';
+    box.innerHTML = `<div style="font-weight:700;color:#86efac;margin-bottom:4px;">🌳 Panduan Laci Fakta</div>
+      <div style="font-size:0.7rem;color:var(--subtext);margin-bottom:10px;">Ini peringatan sahaja. Awak boleh pilih bab mana-mana.</div>
+      <div style="font-size:0.78rem;font-weight:700;color:#fde047;margin-bottom:6px;">Langkah 1: Sambung bab yang belum siap</div>
+      ${sambung.length ? sambung.map(x => baris(x, `${x.P.hijau.length} daripada ${x.P.berisi.length} fakta siap dihafal`)).join('')
+        : '<div style="font-size:0.72rem;color:var(--subtext);margin-bottom:8px;">Tiada bab yang sedang dihafal.</div>'}
+      <div style="font-size:0.78rem;font-weight:700;color:#86efac;margin:8px 0 6px;">Langkah 2: Ulang kaji bab yang sudah sampai masa SR</div>
+      ${tiba.length ? tiba.map(x => baris(x, `SR kali ke-${x.sr.fasa + 1} sudah sampai masa`)).join('')
+        : '<div style="font-size:0.72rem;color:var(--subtext);">Belum ada bab yang sampai masa SR.' + (akanDatang ? ` SR seterusnya ialah bab ${pktEsc(akanDatang.t.name || '')} pada ${pktEsc(pktTarikh(akanDatang.sr.due))}.` : '') + '</div>'}`;
+  }
+  pktEl('pkt-panduan')?.addEventListener('click', e => {
+    const b = e.target.closest('[data-pkt-peta]');
+    if (b) pktBukaPeta(b.dataset.pktPeta);
+  });
+
+  // Dipanggil setiap kali laci, topik atau SR bab berubah
+  function pktSegar() {
+    try {
+      if (pktPetaBuka()) pktLukisPeta();
+      if (pktFaktaBuka()) { if (pktSedangTaip()) pkt.perluLukis = true; else pktFaktaRender(); }
+      if (sectionSem && sectionSem.classList.contains('active')) pktPanduan();
+    } catch (e) { console.warn('Peta fakta:', e); }
+  }
+
   </script>
 </body>
 </html>
