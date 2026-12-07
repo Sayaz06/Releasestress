@@ -34425,20 +34425,39 @@ mifRefreshKeyStatus();
   }
 
   // ── GESEL, CUBIT DAN TEKAN PADA PETA ──
+  // Ketuk atau tekan lama pada kotak buka menu. Gegaran jari kurang 12 px tidak dikira gesel.
   (function pktPasangGerak() {
     const vp = pktEl('pkt-viewport');
     if (!vp) return;
     const jari = new Map();
-    let mula = null, cubit = null, bergerak = false;
+    let mula = null, cubit = null, bergerak = false, pemasaLama = null;
+    const GESEL = 12, LAMA = 450;
     const titik = e => { const r = vp.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    const sorot = (el, on) => { if (el) el.style.filter = on ? 'brightness(1.5)' : ''; };
+    const batalLama = () => { if (pemasaLama) { clearTimeout(pemasaLama); pemasaLama = null; } };
+    const bukaDari = m => {
+      batalLama();
+      if (!m || !m.nod || m.dibuka) return;
+      m.dibuka = true;
+      sorot(m.nod, false);
+      pktBukaMenu(m.nod.dataset.id || '');
+    };
     vp.addEventListener('pointerdown', e => {
       if (e.target.closest('button')) return;
+      if (e.isPrimary) jari.clear(); // jari lama yang tersangkut (pointerup hilang) tidak lagi dikira cubit
       jari.set(e.pointerId, titik(e));
       try { vp.setPointerCapture(e.pointerId); } catch (x) {}
+      batalLama();
       if (jari.size === 1) {
-        mula = { ...titik(e), tx: pkt.tx, ty: pkt.ty, masa: Date.now(), nod: e.target.closest('.pkt-nod') };
+        mula = { ...titik(e), tx: pkt.tx, ty: pkt.ty, nod: e.target.closest('.pkt-nod'), dibuka: false };
         bergerak = false; cubit = null;
+        if (mula.nod) {
+          const m = mula;
+          sorot(m.nod, true);
+          pemasaLama = setTimeout(() => { pemasaLama = null; if (mula === m && !bergerak && jari.size === 1) bukaDari(m); }, LAMA);
+        }
       } else if (jari.size === 2) {
+        if (mula) sorot(mula.nod, false);
         const [a, b] = [...jari.values()];
         cubit = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, s: pkt.s, tx: pkt.tx, ty: pkt.ty };
         bergerak = true;
@@ -34455,10 +34474,10 @@ mifRefreshKeyStatus();
         const wx = (cubit.mx - cubit.tx) / cubit.s, wy = (cubit.my - cubit.ty) / cubit.s;
         pkt.s = s; pkt.tx = mx - wx * s; pkt.ty = my - wy * s;
         pktTerapJelma();
-      } else if (mula && jari.size === 1) {
+      } else if (mula && jari.size === 1 && !mula.dibuka) {
         const p = titik(e);
         const dx = p.x - mula.x, dy = p.y - mula.y;
-        if (Math.abs(dx) + Math.abs(dy) > 8) bergerak = true;
+        if (!bergerak && Math.hypot(dx, dy) > GESEL) { bergerak = true; batalLama(); sorot(mula.nod, false); }
         if (bergerak) { pkt.tx = mula.tx + dx; pkt.ty = mula.ty + dy; pktTerapJelma(); }
       }
     });
@@ -34466,18 +34485,19 @@ mifRefreshKeyStatus();
       if (!jari.has(e.pointerId)) return;
       jari.delete(e.pointerId);
       if (jari.size === 0) {
-        if (e.type === 'pointerup' && mula && !bergerak && Date.now() - mula.masa < 700 && mula.nod) {
-          pktBukaMenu(mula.nod.dataset.id || '');
-        }
+        batalLama();
+        if (mula) sorot(mula.nod, false);
+        if (e.type === 'pointerup' && mula && !bergerak) bukaDari(mula);
         mula = null; cubit = null;
       } else if (jari.size === 1) {
         const [p] = [...jari.values()];
-        mula = { ...p, tx: pkt.tx, ty: pkt.ty, masa: 0, nod: null };
+        mula = { ...p, tx: pkt.tx, ty: pkt.ty, nod: null, dibuka: false };
         cubit = null;
       }
     };
     vp.addEventListener('pointerup', lepas);
     vp.addEventListener('pointercancel', lepas);
+    vp.addEventListener('contextmenu', e => e.preventDefault());
     vp.addEventListener('wheel', e => {
       e.preventDefault();
       const p = titik(e);
@@ -34488,6 +34508,7 @@ mifRefreshKeyStatus();
   // ── MENU NOD (helaian bawah) ──
   function pktBukaMenu(id) {
     pkt.menuId = id;
+    pkt.menuTunggu = true; // klik pertama tanpa sentuhan baharu pada menu ialah klik hantu daripada ketukan tadi
     pktEl('pkt-menu-latar').style.display = 'block';
     pktEl('pkt-menu').style.display = 'block';
     pktMenuRender();
@@ -34542,8 +34563,12 @@ mifRefreshKeyStatus();
         ${btn('tutup', 'Tutup')}
       </div>`;
   }
-  pktEl('pkt-menu-latar')?.addEventListener('click', pktTutupMenu);
+  // Selepas ketuk kotak, telefon hantar "click" pada tempat yang sama. Klik itu jatuh pada latar menu yang baru muncul
+  // lalu terus menutupnya. Klik dikira hanya bila jari ditekan semula pada menu atau latar.
+  ['pkt-menu-latar', 'pkt-menu'].forEach(id => pktEl(id)?.addEventListener('pointerdown', () => { pkt.menuTunggu = false; }));
+  pktEl('pkt-menu-latar')?.addEventListener('click', () => { if (!pkt.menuTunggu) pktTutupMenu(); });
   pktEl('pkt-menu')?.addEventListener('click', async e => {
+    if (pkt.menuTunggu) return;
     const b = e.target.closest('[data-pkt-aksi]');
     if (!b) return;
     const aksi = b.dataset.pktAksi, tid = pkt.topikId, id = pkt.menuId;
