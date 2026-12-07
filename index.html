@@ -2644,6 +2644,8 @@ They immortalized the hero in a statue.
         <button id="btn-buka-bank-fakta" class="btn btn-secondary btn-sm" style="width:100%;margin-top:8px;border-color:#a78bfa;color:#c4b5fd;">📚 Bank Fakta</button>
         <!-- 📒 BUKU ID: setiap baris Fakta ada ID kekal (1, 2, 3 ...) — senarai & carian -->
         <button id="btn-buka-buku-id" class="btn btn-secondary btn-sm" style="width:100%;margin-top:8px;border-color:#f59e0b;color:#fcd34d;">📒 Buku ID Baris Fakta</button>
+        <!-- 🌳 PANDUAN LACI FAKTA: sambung bab belum siap, kemudian SR bab yang sudah sampai masa -->
+        <div id="pkt-panduan" style="display:none;margin-top:10px;background:rgba(34,197,94,0.07);border:1px solid rgba(34,197,94,0.35);border-radius:14px;padding:12px;"></div>
         <div class="list mt-8" id="sem-list" style="padding: 10px;"></div>
       </section>
 
@@ -2710,6 +2712,89 @@ They immortalized the hero in a statue.
             <button class="btn btn-secondary btn-sm" data-bt-tapis="kamus" style="flex:1;">📖 Kamus</button>
           </div>
           <div id="bt-senarai" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </div>
+      </div>
+
+
+      <!-- ══ 🌳 LACI FAKTA POKOK: peta minda bab, page fakta, menu, Jana Pukal dan Format (overlay penuh, dibalut div) ══ -->
+      <div>
+      <style>
+        .pkt-nod { position:absolute; box-sizing:border-box; width:180px; background:#0f172a; border:2px solid #64748b; border-radius:12px; padding:7px 9px; color:#e5e7eb; font-size:12px; line-height:1.35; cursor:pointer; user-select:none; -webkit-user-select:none; }
+        .pkt-nod.pkt-akar { background:#1e1b4b; border-color:#a78bfa; text-align:center; }
+        .pkt-nod .pkt-nama { font-weight:700; font-size:13px; word-break:break-word; }
+        .pkt-nod .pkt-baris { font-size:11px; color:#cbd5e1; border-top:1px dashed rgba(148,163,184,0.3); padding-top:2px; margin-top:3px; word-break:break-word; }
+        .pkt-nod.pkt-merah { border-color:#ef4444; } .pkt-nod.pkt-merah .pkt-nama { color:#fca5a5; }
+        .pkt-nod.pkt-kuning { border-color:#eab308; } .pkt-nod.pkt-kuning .pkt-nama { color:#fde047; }
+        .pkt-nod.pkt-hijau { border-color:#22c55e; } .pkt-nod.pkt-hijau .pkt-nama { color:#86efac; }
+        .pkt-nod.pkt-kosong { border-style:dashed; }
+        .pkt-nod.pkt-aktif { box-shadow:0 0 0 3px #38bdf8; }
+        .pkt-label-aktif { font-size:10px; font-weight:700; color:#38bdf8; margin-bottom:2px; }
+        .pkt-label { font-size:0.68rem; font-weight:700; color:#94a3b8; margin-bottom:3px; }
+        .pkt-pautan { background:none; border:none; padding:0; color:#7dd3fc; text-decoration:underline; font-size:inherit; cursor:pointer; }
+      </style>
+      <div id="pkt-peta-modal" style="display:none;position:fixed;inset:0;z-index:100010;background:#020617;flex-direction:column;">
+        <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid rgba(148,163,184,0.2);">
+          <button id="pkt-btn-tutup" class="btn btn-secondary btn-sm" style="flex-shrink:0;">← Tutup</button>
+          <div style="flex:1;min-width:0;">
+            <div id="pkt-tajuk" style="font-weight:700;color:#86efac;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Peta Bab</div>
+            <div id="pkt-status-bab" style="font-size:0.7rem;color:var(--subtext);"></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;padding:8px 12px 4px;">
+          <button id="pkt-btn-tambah" class="btn btn-sm" style="flex:1;background:linear-gradient(135deg,#16a34a,#15803d);border:none;color:#fff;">+ Fakta</button>
+          <button id="pkt-btn-jana" class="btn btn-secondary btn-sm" style="flex:1;border-color:#0891b2;color:#67e8f9;">📥 Jana Pukal</button>
+          <button id="pkt-btn-format" class="btn btn-secondary btn-sm" style="flex:1;border-color:#22d3ee;color:#67e8f9;">📄 Format</button>
+        </div>
+        <div style="font-size:0.66rem;color:var(--subtext);padding:2px 12px 6px;">Merah belum mula, kuning separuh siap, hijau siap dihafal. Gesel untuk alih, cubit untuk zum, tekan kotak untuk pilihan.</div>
+        <div id="pkt-viewport" style="flex:1;position:relative;overflow:hidden;touch-action:none;background:#020617;">
+          <div id="pkt-dunia" style="position:absolute;left:0;top:0;transform-origin:0 0;">
+            <svg id="pkt-garis" xmlns="http://www.w3.org/2000/svg" style="position:absolute;left:0;top:0;overflow:visible;"></svg>
+            <div id="pkt-nod"></div>
+          </div>
+          <div id="pkt-kosong" style="display:none;position:absolute;left:12px;right:12px;top:12px;font-size:0.78rem;color:#cbd5e1;background:rgba(15,23,42,0.9);border:1px dashed #475569;border-radius:10px;padding:10px;pointer-events:none;">Bab ini belum ada fakta. Tekan "+ Fakta" untuk tambah satu fakta, atau "Jana Pukal" untuk tampal banyak fakta sekali gus.</div>
+          <div style="position:absolute;right:10px;bottom:14px;display:flex;flex-direction:column;gap:6px;">
+            <button id="pkt-zoom-masuk" class="btn btn-secondary btn-sm" style="width:44px;font-size:1.1rem;">+</button>
+            <button id="pkt-zoom-keluar" class="btn btn-secondary btn-sm" style="width:44px;font-size:1.1rem;">−</button>
+            <button id="pkt-zoom-pusat" class="btn btn-secondary btn-sm" style="width:44px;font-size:0.95rem;">⌖</button>
+          </div>
+        </div>
+      </div>
+      <div id="pkt-fakta-modal" style="display:none;position:fixed;inset:0;z-index:100011;background:#020617;overflow-y:auto;padding:14px;">
+        <div style="max-width:560px;margin:0 auto;padding-bottom:60px;">
+          <div style="position:relative;margin-bottom:10px;">
+            <input id="pkt-cari" type="search" placeholder="🔍 Cari fakta lain dalam bab ini" style="width:100%;box-sizing:border-box;background:rgba(0,0,0,0.35);border:1px solid rgba(167,139,250,0.5);border-radius:10px;color:#e5e7eb;padding:9px 12px;font-size:0.88rem;outline:none;">
+            <div id="pkt-cari-hasil" style="display:none;position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:5;background:#0f172a;border:1px solid #475569;border-radius:10px;max-height:50vh;overflow-y:auto;"></div>
+          </div>
+          <div id="pkt-fakta-isi"></div>
+        </div>
+      </div>
+      <div id="pkt-menu-latar" style="display:none;position:fixed;inset:0;z-index:100012;background:rgba(0,0,0,0.45);"></div>
+      <div id="pkt-menu" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:100013;background:#0f172a;border-top:1px solid #334155;border-radius:16px 16px 0 0;padding:14px 14px 24px;max-height:75vh;overflow-y:auto;">
+        <div id="pkt-menu-isi" style="max-width:560px;margin:0 auto;"></div>
+      </div>
+      <div id="pkt-jana-modal" style="display:none;position:fixed;inset:0;z-index:100014;background:rgba(0,0,0,.85);align-items:center;justify-content:center;padding:16px;">
+        <div style="background:#0f172a;border:1px solid #0891b2;border-radius:16px;padding:16px;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:1rem;font-weight:700;color:#22d3ee;">📥 Jana Pukal Peta Fakta</div>
+          <div style="font-size:0.72rem;color:#94a3b8;line-height:1.6;">Setiap fakta bermula dengan tanda #. Tanda # satu untuk cabang utama, ## untuk cabang anak, ### untuk cucu. Setiap isi bermula dengan tanda -, ditulis dalam bentuk ayat Melayu = terjemahan Inggeris = kata kunci. Kalau fakta ada cabang anak di tengah-tengah isinya, tulis isi dengan bilangan - yang sama dengan bilangan # fakta itu. Cabang anak yang ditulis terus di bawah satu isi, tanpa baris kosong, akan disambung pada isi itu. Baris S: dan J: ialah soalan dan jawapan fakta.</div>
+          <textarea id="pkt-jana-teks" placeholder="Bab: Pengenalan kepada perniagaan&#10;# 1.1 Konsep perniagaan&#10;## Maksud perniagaan&#10;S: Apakah maksud perniagaan?&#10;-- sesuatu aktiviti = an activity = aktiviti&#10;-- melibatkan jual beli barang = involves buying and selling goods = jual beli&#10;### Akta Syarikat 2016&#10;--- isi akta = act content = akta&#10;-- antara penjual dan pembeli = between seller and buyer = penjual pembeli" style="min-height:220px;background:rgba(0,0,0,.3);border:1px solid #0891b2;border-radius:8px;color:#e5e7eb;padding:10px 12px;font-size:.82rem;outline:none;resize:vertical;"></textarea>
+          <div id="pkt-jana-pratonton" style="font-size:.72rem;color:#94a3b8;white-space:pre-wrap;max-height:30vh;overflow-y:auto;background:rgba(0,0,0,0.25);border-radius:8px;padding:8px;"></div>
+          <div style="display:flex;gap:8px;">
+            <button id="pkt-jana-batal" style="flex:1;padding:10px;border-radius:999px;background:transparent;border:1px solid #334155;color:#94a3b8;cursor:pointer;">Batal</button>
+            <button id="pkt-jana-simpan" style="flex:2;padding:12px;border-radius:999px;background:linear-gradient(135deg,#0891b2,#0e7490);border:none;color:white;font-weight:700;font-size:.9rem;cursor:pointer;">⚡ Tambah ke peta</button>
+          </div>
+        </div>
+      </div>
+      <div id="pkt-format-modal" style="display:none;position:fixed;inset:0;z-index:100014;background:rgba(0,0,0,.85);align-items:center;justify-content:center;padding:16px;">
+        <div style="background:#0f172a;border:1px solid #0891b2;border-radius:16px;padding:16px;width:100%;max-width:560px;max-height:92vh;display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:1rem;font-weight:700;color:#22d3ee;">📄 Format Peta Fakta</div>
+          <div id="pkt-format-tajuk" style="font-size:0.72rem;color:#94a3b8;"></div>
+          <div style="font-size:0.7rem;color:#64748b;">Teks ini sama bentuk dengan Jana Pukal Peta Fakta. Boleh disalin terus kepada AI.</div>
+          <textarea id="pkt-format-teks" readonly style="flex:1;min-height:260px;background:rgba(0,0,0,.3);border:1px solid #0891b2;border-radius:8px;color:#e5e7eb;padding:10px 12px;font-size:.8rem;line-height:1.6;outline:none;resize:none;"></textarea>
+          <div style="display:flex;gap:8px;">
+            <button id="pkt-format-tutup" style="flex:1;padding:10px;border-radius:999px;background:transparent;border:1px solid #334155;color:#94a3b8;cursor:pointer;">Tutup</button>
+            <button id="pkt-format-salin" style="flex:2;padding:12px;border-radius:999px;background:linear-gradient(135deg,#0891b2,#0e7490);border:none;color:white;font-weight:700;font-size:.9rem;cursor:pointer;">📋 Salin</button>
+          </div>
         </div>
       </div>
       </div>
@@ -2936,7 +3021,10 @@ They immortalized the hero in a statue.
           <button id="btn-add-laci" class="btn btn-sm" style="flex:1;">Tambah Laci</button>
           <button id="btn-duplikasi-info-fakta" class="btn btn-sm" style="flex:1;background:linear-gradient(135deg,#7c3aed,#6d28d9);border:none;color:white;">👻 Ghost Button</button>
         </div>
-        <button id="btn-open-jana-pukal-fakta" class="btn btn-sm mt-8" style="width:100%;background:linear-gradient(135deg,#0891b2,#0e7490);border:none;color:white;">🗂️ Jana Pukal Fakta</button>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button id="btn-buka-peta-bab" class="btn btn-sm" style="flex:1;background:linear-gradient(135deg,#16a34a,#15803d);border:none;color:white;">🌳 Peta Bab Ini</button>
+          <button id="btn-open-jana-pukal-fakta" class="btn btn-sm" style="flex:1;background:linear-gradient(135deg,#0891b2,#0e7490);border:none;color:white;">🗂️ Jana Pukal Fakta</button>
+        </div>
         <!-- 📚 BAHAN TOPIK INI — senarai bahan bacaan topik ini (BM / BI) dari Bank Fakta · Edit Bank → buka Bank Fakta -->
         <div id="bahan-topik-panel" style="margin-top:10px;background:rgba(167,139,250,0.08);border:1px solid rgba(167,139,250,0.35);border-radius:14px;padding:12px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
@@ -9750,6 +9838,7 @@ function subscribeAllHierarchyData() {
         allTopics = snap.docs.map(d => ({id: d.id, ...d.data()}));
         if(sectionTopics.classList.contains('active')) renderTopics();
         if(sectionDrawer.classList.contains('active')) faktaTandaSemasa(); // 📍 baris semasa
+        try { pktSegar(); } catch (e) {} // 🌳 peta fakta ikut topik terkini
 
         const activeTopic = topikFaktaAktif();
         if (activeTopic) {
@@ -9783,6 +9872,7 @@ onSnapshot(query(collection(db, "users", currentUser.uid, "drawer")), snap => {
         rebuildFacts();
         kemaskiniIsLastFakta();
         faktaIdSemak(); // 📒 Buku ID: beri ID baris baru · rekod baris dipadam / dipulih
+        try { pktSegar(); } catch (e) {} // 🌳 peta fakta ikut laci terkini
         // Auto-sync SR queue fakta bila drawer berubah
         setTimeout(() => syncFaktaSRQueuePdfKod(), 2000);
       });
@@ -9798,6 +9888,13 @@ onSnapshot(query(collection(db, "users", currentUser.uid, "drawer")), snap => {
       // ── SR BAHASA MASA NYATA ──
       onSnapshot(query(collection(db, "users", currentUser.uid, "bahasa_sr_queue")), snap => {
         srQueueIds = new Set(snap.docs.map(d => d.id));
+      });
+
+      // ── 🌳 SR BAB (peta fakta): ditulis oleh Kindle, dibaca di sini untuk status bab dan panduan ──
+      onSnapshot(query(collection(db, "users", currentUser.uid, "fakta_bab_sr")), snap => {
+        pktSR = {};
+        snap.docs.forEach(d => { pktSR[d.id] = d.data(); });
+        try { pktSegar(); } catch (e) {}
       });
 
       onSnapshot(query(collection(db, "users", currentUser.uid, "routine_times")), snap => {
@@ -9835,6 +9932,7 @@ onSnapshot(query(collection(db, "users", currentUser.uid, "drawer")), snap => {
 function renderSems() {
       const semList = document.getElementById('sem-list');
       semList.innerHTML = "";
+      try { pktPanduan(); } catch (e) {} // 🌳 panduan bab belum siap dan SR bab
       const sorted = [...allSems].sort((a,b) => (a.name||"").localeCompare(b.name||"", undefined, {numeric:true}));
       if (!sorted.length) {
         semList.innerHTML = '<div class="empty-state">Belum ada Sem/Tahun. Tekan Tambah.</div>';
@@ -10003,6 +10101,7 @@ function renderTopics() {
         div.innerHTML = `
           <input type="checkbox" class="topic-active" ${data.isActive ? 'checked' : ''} style="width: 20px; height: 20px; accent-color: var(--grad1);">
           <input class="topic-title" value="${data.name || ''}" placeholder="Nama Topik..." style="flex: 1; border: none; background: transparent; color: white; border-bottom: 1px solid var(--border-mid); outline: none; padding: 4px;">
+          <button class="btn btn-secondary btn-sm btn-peta-topik" style="border-color:#22c55e;color:#86efac;">🌳 Peta</button>
           <button class="btn btn-secondary btn-sm btn-buka-topik">Buka</button>
           <button class="btn btn-secondary btn-sm btn-del-topik" style="color:var(--danger); border-color:var(--danger);">X</button>
         `;
@@ -10029,6 +10128,8 @@ function renderTopics() {
         div.querySelector(".topic-title").addEventListener("change", (e) => {
           updateDoc(doc(db, "users", currentUser.uid, "topics", data.id), { name: e.target.value });
         });
+
+        div.querySelector(".btn-peta-topik").addEventListener("click", () => pktBukaPeta(data.id));
         
         div.querySelector(".btn-buka-topik").addEventListener("click", () => { 
           currentTopicId = data.id; 
@@ -10109,7 +10210,16 @@ function renderDrawers() {
       }
 
       drawerList.innerHTML = "";
-      const filteredDrawers = allDrawers.filter(d => d.topicId === currentTopicId);
+      // 🌳 Fakta peta (pokok: true) diurus di Peta Bab, bukan dalam senarai slide ini
+      const filteredDrawers = allDrawers.filter(d => d.topicId === currentTopicId && !d.pokok);
+      const bilFaktaPeta = allDrawers.filter(d => d.topicId === currentTopicId && d.pokok).length;
+      if (bilFaktaPeta) {
+        const notaPeta = document.createElement('div');
+        notaPeta.style.cssText = 'background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.4);border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:0.78rem;color:#bbf7d0;';
+        notaPeta.innerHTML = '🌳 Bab ini ada ' + bilFaktaPeta + ' fakta dalam peta. Fakta peta tidak dipapar dalam senarai ini. <button type="button" class="btn btn-secondary btn-sm" style="margin-top:6px;width:100%;border-color:#22c55e;color:#86efac;">Buka Peta Bab Ini</button>';
+        notaPeta.querySelector('button').addEventListener('click', () => pktBukaPeta(currentTopicId));
+        drawerList.appendChild(notaPeta);
+      }
       const sortedDrawers = filteredDrawers.sort((a, b) => {
         if ((a.title || "") === "~") return 1;
         if ((b.title || "") === "~") return -1;
@@ -10171,7 +10281,6 @@ function renderDrawers() {
                   <span class="tanda-semasa-baris" style="display:none;"></span>
                   <span style="font-size:0.72rem;font-weight:700;color:#a5b4fc;">Baris ${idx + 1} <span style="color:#fcd34d;font-weight:700;">· ${item.fid ? 'ID ' + item.fid : 'ID …'}</span></span>
                   <div style="display:flex;gap:6px;align-items:center;">
-                    ${item.fid ? `<button class="btn-sr-baris btn btn-secondary btn-sm" data-idx="${idx}" style="padding:1px 8px;font-size:0.65rem;border-color:#f59e0b;color:${faktaSRQueueIds.has(String(item.fid)) ? '#fcd34d' : 'var(--subtext)'};${faktaSRQueueIds.has(String(item.fid)) ? 'background:rgba(245,158,11,0.12);' : ''}">⏰${faktaSRQueueIds.has(String(item.fid)) ? ' ✓' : ' SR'}</button>` : ''}
                     <button class="btn-del-item btn btn-secondary btn-sm" data-idx="${idx}" style="color:var(--danger);border-color:var(--danger);padding:1px 8px;font-size:0.65rem;">✕</button>
                   </div>
                 </div>
