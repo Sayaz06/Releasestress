@@ -1530,6 +1530,9 @@ body.dark-mode {
 <button id="btn-go-gotick" class="btn btn-secondary" style="border-color:#34d399;color:#34d399;">
             ✓ Go-Tick
           </button>
+<button id="btn-go-babtick" class="btn btn-secondary" style="border-color:#34d399;color:#34d399;">
+            📚 Bab-Tick
+          </button>
           <button id="btn-go-notes" class="btn btn-secondary">
             <span>Note For Istighfar</span>
           </button>
@@ -4114,6 +4117,75 @@ They immortalized the hero in a statue.
           <span id="gotick-save-indicator" style="font-size:0.72rem;color:#34d399;align-self:center;flex:1;line-height:1.4;">✓ Auto-save aktif</span>
         </div>
         <div id="gotick-editor-err" class="msg error" style="margin-top:6px;"></div>
+      </section>
+
+      <!-- ══ BAB-TICK: SENARAI SUBJECT (16 Dis: salinan Go-Tick, untuk app Bab-Tick) ══ -->
+      <section id="section-babtick" class="section">
+        <div class="topbar" style="flex-shrink:0;">
+          <button id="btn-back-home-babtick" class="btn btn-secondary btn-sm">← Menu</button>
+          <div style="text-align:right;">
+            <div class="topbar-title" style="color:#34d399;">📚 Bab-Tick</div>
+            <div class="topbar-sub">Bab subjek yang sudah siap</div>
+          </div>
+        </div>
+
+        <div style="background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.3);border-radius:12px;padding:12px;margin-bottom:10px;flex-shrink:0;">
+          <div style="font-size:0.78rem;font-weight:700;color:#34d399;margin-bottom:6px;">📌 Cara Guna</div>
+          <div style="font-size:0.72rem;color:var(--text);line-height:1.7;">
+            • Tambah subject (contoh: "Ekonomi"). Tekan nama subject di senarai ini untuk tukar nama.<br>
+            • Tekan <strong>Edit</strong> untuk tambah kumpulan dan bab<br>
+            • Tekan <strong>Biasa</strong> (pada subject di senarai ini, atau pada kumpulan dalam Edit) untuk tanda <strong>🚨 Kecemasan</strong>. Yang bertanda dipaparkan paling atas.<br>
+            • Tick bab yang sudah siap dibuat di app Bab-Tick
+          </div>
+        </div>
+
+        <button id="btn-add-babtick-tajuk" class="btn btn-sm" style="width:100%;background:linear-gradient(135deg,#059669,#047857);border:none;color:white;margin-bottom:10px;flex-shrink:0;">
+          + Tambah Subject
+        </button>
+
+        <div class="list" id="babtick-tajuk-list" style="padding:10px;"></div>
+      </section>
+
+      <!-- ══ BAB-TICK: EDITOR BAB ══ -->
+      <section id="section-babtick-editor" class="section">
+        <div class="topbar" style="flex-shrink:0;">
+          <button id="btn-back-babtick-list" class="btn btn-secondary btn-sm">← Senarai</button>
+          <div style="text-align:right;">
+            <div class="topbar-title" style="color:#34d399;" id="babtick-editor-title">Edit Subject</div>
+            <div class="topbar-sub" id="babtick-editor-sub"></div>
+          </div>
+        </div>
+
+        <!-- 🔍 CARIAN: kotak atas = cari nama kumpulan, kotak bawah = cari nama bab.
+             Nama subject dan tanda Kecemasan subject diubah di senarai subject (bukan di sini). -->
+        <div style="margin-bottom:10px;flex-shrink:0;background:rgba(52,211,153,0.06);border:1px solid rgba(52,211,153,0.35);border-radius:12px;padding:7px 9px;">
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span style="font-size:0.95rem;">🔍</span>
+            <input id="babtick-cari-kumpulan" type="text" inputmode="search" enterkeyhint="search" placeholder="Cari kumpulan..." autocomplete="off"
+              style="flex:1;min-width:0;background:rgba(0,0,0,0.35);border:1px solid var(--border-mid);border-radius:8px;color:var(--text);padding:8px 10px;font-size:0.9rem;outline:none;">
+            <button id="btn-babtick-cari-kumpulan-kosong" type="button" class="btn btn-secondary btn-sm" style="display:none;padding:6px 10px;flex-shrink:0;">✕</button>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;margin-top:6px;">
+            <span style="font-size:0.95rem;">🔍</span>
+            <input id="babtick-cari-item" type="text" inputmode="search" enterkeyhint="search" placeholder="Cari bab..." autocomplete="off"
+              style="flex:1;min-width:0;background:rgba(0,0,0,0.35);border:1px solid var(--border-mid);border-radius:8px;color:var(--text);padding:8px 10px;font-size:0.9rem;outline:none;">
+            <button id="btn-babtick-cari-kosong" type="button" class="btn btn-secondary btn-sm" style="display:none;padding:6px 10px;flex-shrink:0;">✕</button>
+          </div>
+          <div id="babtick-cari-info" style="display:none;font-size:0.7rem;font-weight:700;margin-top:5px;text-align:right;"></div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;flex-shrink:0;">
+          <div style="font-size:0.8rem;font-weight:700;color:#34d399;">Senarai Kumpulan</div>
+          <button id="btn-add-babtick-group" class="btn btn-secondary btn-sm" style="border-color:#34d399;color:#34d399;">+ Kumpulan</button>
+        </div>
+
+        <div id="babtick-item-list" style="flex:1;min-height:0;overflow-y:auto;"></div>
+
+        <!-- Butang Padam subject ada di senarai subject (✕ di sebelah Edit) -->
+        <div style="flex-shrink:0;margin-top:8px;display:flex;gap:8px;">
+          <span id="babtick-save-indicator" style="font-size:0.72rem;color:#34d399;align-self:center;flex:1;line-height:1.4;">✓ Auto-save aktif</span>
+        </div>
+        <div id="babtick-editor-err" class="msg error" style="margin-top:6px;"></div>
       </section>
 
       <section id="section-notes" class="section">      
@@ -6855,6 +6927,8 @@ if (sectionAmtAk) sectionAmtAk.classList.remove("active");
       document.getElementById('section-sr-queue')?.classList.remove("active");
       document.getElementById('section-gotick')?.classList.remove("active");
       document.getElementById('section-gotick-editor')?.classList.remove("active");
+      document.getElementById('section-babtick')?.classList.remove("active");
+      document.getElementById('section-babtick-editor')?.classList.remove("active");
       document.getElementById('section-champion')?.classList.remove("active");
       document.getElementById('section-supplement')?.classList.remove("active");
       document.getElementById('section-water')?.classList.remove("active");
@@ -32742,6 +32816,484 @@ mifRefreshKeyStatus();
           const inp = document.getElementById(i);
           inp.value = '';
           gtCariTapis();
+          inp.focus();
+        });
+      });
+
+    })();
+    // ══════════════════════════════════════════
+
+    // ══════════════════════════════════════════
+    // BAB-TICK — PHONE ENGINE (16 Dis: salinan Go-Tick untuk tick bab subjek yang sudah siap)
+    //   Data: users/{uid}/bab_tick_tajuk, dikongsi dengan app Bab-Tick. Laci ini tambah dan ubah subject, kumpulan dan bab;
+    //   tick dibuat di app Bab-Tick. Nama kelas bt-* supaya tidak bercampur dengan laci Go-Tick.
+    // ══════════════════════════════════════════
+    (function() {
+      const sectionBabTick = document.getElementById('section-babtick');
+      const sectionBabTickEditor = document.getElementById('section-babtick-editor');
+      let allBabTickTajuk = [];
+      let activeBabTickTajuk = null; // dokumen semasa diedit
+      let btTajukEmerg = false; // 27 Nov: 🚨 Kecemasan peringkat tajuk (dahulu sentiasa disimpan false)
+
+      // ── Realtime listener ──
+      let _btUnsub = null;
+      function btSubscribe() {
+        if (!currentUser) return;
+        if (_btUnsub) _btUnsub();
+        const { collection: col, query: qry, onSnapshot: ons, orderBy: ob } = window._fbImports || {};
+        // Guna API compat yang sama macam bahagian lain
+        _btUnsub = onSnapshot(
+          query(collection(db, 'users', currentUser.uid, 'bab_tick_tajuk')),
+          snap => {
+            allBabTickTajuk = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            allBabTickTajuk.sort((a, b) => {
+              if (a.isEmergency && !b.isEmergency) return -1;
+              if (!a.isEmergency && b.isEmergency) return 1;
+              return (a.order || 0) - (b.order || 0);
+            });
+            btRenderTajukList();
+          },
+          () => {}
+        );
+      }
+
+      // ── Render senarai tajuk ──
+      // 28 Nov: nama tajuk diubah terus di kad senarai (macam topik Laci Fakta). Senarai tidak dilukis semula semasa
+      //   nama sedang ditaip (_btListTunda); tajuk baru terus dipilih untuk ditaip namanya (_btFokusBaru).
+      let _btListTunda = false, _btFokusBaru = null;
+      function btListTunda() { if (_btListTunda) { _btListTunda = false; btRenderTajukList(); } }
+      async function btSimpanNamaTajuk(t, inp) {
+        const baru = inp.value.trim();
+        if (!baru) { inp.value = t.title || ''; showToast('Nama subject tidak boleh kosong.'); btListTunda(); return; }
+        if (baru !== (t.title || '')) {
+          try {
+            await updateDoc(doc(db, 'users', currentUser.uid, 'bab_tick_tajuk', t.id), { title: baru, updatedAt: Date.now() });
+            t.title = baru;
+            showToast('✓ Nama subject disimpan');
+          } catch (e) { showToast('❌ Gagal simpan nama: ' + e.message); }
+        }
+        btListTunda();
+      }
+      function btRenderTajukList() {
+        const list = document.getElementById('babtick-tajuk-list');
+        if (!list) return;
+        const fokus = document.activeElement;
+        if (fokus && fokus.classList && fokus.classList.contains('bt-tajuk-nama') && list.contains(fokus)) { _btListTunda = true; return; }
+        if (!allBabTickTajuk.length) {
+          list.innerHTML = '<div class="empty-state">Belum ada subject. Tekan "+ Tambah Subject".</div>';
+          return;
+        }
+        list.innerHTML = '';
+        allBabTickTajuk.forEach((t, idx) => {
+          const items = t.items || [];
+          const ticked = items.filter(it => it.ticked).length;
+          const div = document.createElement('div');
+          div.className = 'drawer-card';
+          div.style.cssText = t.isEmergency
+            ? 'border:1px solid rgba(239,68,68,0.5);background:rgba(127,29,29,0.15);'
+            : 'border:1px solid rgba(52,211,153,0.25);';
+          div.innerHTML = `
+            <input class="bt-tajuk-nama" type="text" placeholder="Nama subject..." enterkeyhint="done" autocomplete="off"
+              style="width:100%;background:transparent;border:none;border-bottom:1px solid ${t.isEmergency ? 'rgba(220,50,50,0.5)' : 'rgba(52,211,153,0.4)'};color:var(--text);outline:none;font-size:0.95rem;font-weight:600;padding:4px 2px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px;">
+              <span style="font-size:0.75rem;color:var(--subtext);">${items.length} bab · ${ticked} siap</span>
+              <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                <button class="btn-emerg-babtick btn btn-secondary btn-sm" style="border-color:${t.isEmergency ? '#f87171' : 'var(--border-mid)'};color:${t.isEmergency ? '#f87171' : 'var(--subtext)'};">${t.isEmergency ? '🚨 Kecemasan' : 'Biasa'}</button>
+                <button class="btn-edit-babtick btn btn-secondary btn-sm" style="border-color:#34d399;color:#34d399;">Edit</button>
+                <button class="btn-del-babtick btn btn-secondary btn-sm" style="color:var(--danger);border-color:var(--danger);">✕</button>
+              </div>
+            </div>
+          `;
+          const namaIn = div.querySelector('.bt-tajuk-nama');
+          namaIn.value = t.title || '';
+          namaIn.dataset.id = t.id;
+          namaIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); namaIn.blur(); } });
+          namaIn.addEventListener('blur', () => btSimpanNamaTajuk(t, namaIn));
+          div.querySelector('.btn-emerg-babtick').onclick = async () => { // 28 Nov: Kecemasan tajuk di senarai
+            try { await updateDoc(doc(db, 'users', currentUser.uid, 'bab_tick_tajuk', t.id), { isEmergency: !t.isEmergency, updatedAt: Date.now() }); }
+            catch (e) { showToast('❌ Gagal simpan: ' + e.message); }
+          };
+          div.querySelector('.btn-edit-babtick').onclick = () => btOpenEditor(t);
+          div.querySelector('.btn-del-babtick').onclick = () => btDeleteTajuk(t); // 27 Nov
+          list.appendChild(div);
+        });
+        if (_btFokusBaru) {
+          const baru = list.querySelector('.bt-tajuk-nama[data-id="' + _btFokusBaru + '"]');
+          if (baru) { _btFokusBaru = null; baru.focus(); baru.select(); }
+        }
+      }
+
+      // ── Buka editor ──
+      function btOpenEditor(t) {
+        btSimpanJikaMenunggu(); // 27 Nov: perubahan tajuk sebelumnya disimpan dahulu
+        activeBabTickTajuk = t ? { ...t } : null;
+        const isNew = !t;
+        document.getElementById('babtick-editor-title').textContent = isNew ? 'Subject Baru' : 'Edit Subject';
+        document.getElementById('babtick-editor-sub').textContent = isNew ? '' : ((t.isEmergency ? '🚨 ' : '') + (t.title || ''));
+        document.getElementById('babtick-editor-err').textContent = '';
+        const indBuka = document.getElementById('babtick-save-indicator');
+        if (indBuka) { indBuka.textContent = '✓ Auto-save aktif'; indBuka.style.color = '#34d399'; } // 27 Nov: buang mesej lama
+        ['babtick-cari-kumpulan', 'babtick-cari-item'].forEach(id => { const c = document.getElementById(id); if (c) c.value = ''; }); // 28 Nov: carian bermula kosong
+        // Convert flat items → btGroups
+        const rawItems = isNew ? [] : (t.items || []);
+        btGroups = [];
+        const groupMap = {};
+        rawItems.forEach(it => {
+          const g = it.group || '';
+          if (!groupMap.hasOwnProperty(g)) {
+            groupMap[g] = btGroups.length;
+            btGroups.push({ name: g, items: [], isEmergency: !!it.isEmergency, namaDulu: [g] });
+          }
+          if (it.isEmergency) btGroups[groupMap[g]].isEmergency = true; // 27 Nov: kumpulan kecemasan jika mana-mana item bertanda
+          btGroups[groupMap[g]].items.push(it.name || '');
+        });
+        btRenderGroups();
+        showSection(sectionBabTickEditor);
+      }
+
+      // ── Render item list dalam editor ──
+      // btGroups = array of { name, items:[] } — state editor
+      let btGroups = [];
+      function btAttr(s) { return String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+
+      function btRenderGroups() {
+        const list = document.getElementById('babtick-item-list');
+        if (!list) return;
+        list.innerHTML = '';
+        if (!btGroups.length) {
+          list.innerHTML = '<div class="empty-state" style="padding:10px;">Tiada kumpulan. Tekan "+ Kumpulan".</div>';
+          btCariTapis(); // 27 Nov
+          return;
+        }
+        btGroups.forEach((grp, gi) => {
+          // Header kumpulan
+          const grpDiv = document.createElement('div');
+          grpDiv.style.cssText = 'margin-bottom:10px;border:1px solid rgba(52,211,153,0.3);border-radius:10px;overflow:hidden;';
+
+          // Row nama kumpulan
+          const headerRow = document.createElement('div');
+          headerRow.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;background:rgba(52,211,153,0.1);';
+          const isEmerg = !!grp.isEmergency;
+          headerRow.style.cssText = 'display:flex;align-items:center;gap:8px;padding:8px 10px;background:' + (isEmerg ? 'rgba(180,0,0,0.15)' : 'rgba(52,211,153,0.1)') + ';';
+          headerRow.innerHTML = `
+            <span style="font-size:0.85rem;">${isEmerg ? '🚨' : '📁'}</span>
+            <input class="bt-group-name-input" type="text" value="${btAttr(grp.name)}" placeholder="Nama kumpulan..."
+              style="flex:1;min-width:0;background:transparent;border:none;border-bottom:1px solid ${isEmerg ? 'rgba(220,50,50,0.5)' : 'rgba(52,211,153,0.4)'};color:${isEmerg ? '#f87171' : '#34d399'};outline:none;font-size:0.85rem;font-weight:700;padding:2px 0;">
+            <button class="btn-toggle-emerg-bt btn btn-secondary btn-sm" style="font-size:0.6rem;padding:2px 5px;border-color:${isEmerg ? '#f87171' : 'var(--border-mid)'};color:${isEmerg ? '#f87171' : 'var(--subtext)'};flex-shrink:0;">${isEmerg ? '🚨 Kecemasan' : 'Biasa'}</button>
+            <button class="btn-del-grp-bt btn btn-secondary btn-sm" style="color:var(--danger);border-color:var(--danger);font-size:0.65rem;flex-shrink:0;">✕</button>
+          `;
+          headerRow.querySelector('.bt-group-name-input').addEventListener('blur', btAutoSave);
+          headerRow.querySelector('.btn-toggle-emerg-bt').onclick = () => {
+            btSyncDomToGroups();
+            btGroups[gi].isEmergency = !btGroups[gi].isEmergency;
+            btRenderGroups();
+            btAutoSave();
+          };
+          headerRow.querySelector('.btn-del-grp-bt').onclick = () => {
+            if (!confirm('Padam kumpulan "' + (grp.name || 'ini') + '" dan semua babnya?')) return;
+            btSyncDomToGroups();
+            btGroups.splice(gi, 1);
+            btRenderGroups();
+            btAutoSave();
+          };
+          grpDiv.appendChild(headerRow);
+
+          // Senarai item dalam kumpulan
+          const itemsDiv = document.createElement('div');
+          itemsDiv.style.cssText = 'padding:4px 10px 4px 20px;';
+
+          grp.items.forEach((itemName, ii) => {
+            const itemRow = document.createElement('div');
+            itemRow.style.cssText = 'display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border-soft);';
+            itemRow.innerHTML = `
+              <span style="font-size:0.75rem;color:var(--subtext);">•</span>
+              <input class="bt-item-name-input" type="text" value="${btAttr(itemName)}" placeholder="Nama bab..."
+                style="flex:1;background:transparent;border:none;color:var(--text);outline:none;font-size:0.88rem;padding:2px 0;">
+              <button class="btn-del-item-bt btn btn-secondary btn-sm" style="color:var(--danger);border-color:var(--danger);font-size:0.65rem;">✕</button>
+            `;
+            itemRow.querySelector('.btn-del-item-bt').onclick = () => {
+              btSyncDomToGroups();
+              // 27 Nov: tanya dahulu sebelum padam (elak tertekan). Item kosong terus dipadam.
+              const namaPadam = (btGroups[gi].items[ii] || '').trim();
+              if (namaPadam && !confirm('Padam bab "' + namaPadam + '"?')) return;
+              btGroups[gi].items.splice(ii, 1);
+              btRenderGroups();
+              btAutoSave();
+            };
+            itemsDiv.appendChild(itemRow);
+          });
+
+          // Attach blur auto-save pada semua item input dalam kumpulan ini
+          itemsDiv.querySelectorAll('.bt-item-name-input').forEach(inp => {
+            inp.addEventListener('blur', btAutoSave);
+          });
+
+          // Button + Tambah Item dalam kumpulan ini
+          const addItemBtn = document.createElement('button');
+          addItemBtn.textContent = '+ Tambah Bab';
+          addItemBtn.style.cssText = 'font-size:0.72rem;color:#6ee7b7;background:transparent;border:none;padding:6px 0;cursor:pointer;display:block;width:100%;text-align:left;';
+          addItemBtn.onclick = () => {
+            btSyncDomToGroups(); // simpan nilai semasa sebelum render semula
+            btGroups[gi].items.push('');
+            btRenderGroups();
+            // Focus pada input baru
+            setTimeout(() => {
+              const grpBaru = document.getElementById('babtick-item-list').querySelectorAll(':scope > div')[gi]; // 16 Dis: senarai baharu
+              const inputs = grpBaru ? grpBaru.querySelectorAll('.bt-item-name-input') : [];
+              if (inputs.length) inputs[inputs.length - 1].focus();
+            }, 50);
+          };
+          itemsDiv.appendChild(addItemBtn);
+          grpDiv.appendChild(itemsDiv);
+          list.appendChild(grpDiv);
+        });
+        btCariTapis(); // 27 Nov: kekalkan carian peralatan bila senarai dilukis semula
+      }
+
+      // ── Sync DOM → btGroups (panggil sebelum render semula) ──
+      function btSyncDomToGroups() {
+        const list = document.getElementById('babtick-item-list');
+        if (!list) return;
+        const grpDivs = list.querySelectorAll(':scope > div');
+        grpDivs.forEach((grpDiv, gi) => {
+          if (!btGroups[gi]) return;
+          const nameInput = grpDiv.querySelector('.bt-group-name-input');
+          if (nameInput) btGroups[gi].name = nameInput.value;
+          const itemInputs = grpDiv.querySelectorAll('.bt-item-name-input');
+          itemInputs.forEach((inp, ii) => {
+            if (btGroups[gi].items[ii] !== undefined) {
+              btGroups[gi].items[ii] = inp.value;
+            }
+          });
+        });
+      }
+
+      function btGetCurrentItems() {
+        btSyncDomToGroups();
+        const items = [];
+        btGroups.forEach(grp => {
+          const dulu = grp.namaDulu || (grp.namaDulu = []); // 16 Dis: semua nama kumpulan ini sejak editor dibuka
+          if (dulu.indexOf(grp.name || '') < 0) dulu.push(grp.name || '');
+          grp.items.forEach(itemName => {
+            if ((itemName || '').trim()) {
+              items.push({
+                group: grp.name || '',
+                name: itemName.trim(),
+                ticked: false,
+                isEmergency: !!grp.isEmergency,
+                namaDulu: dulu
+              });
+            }
+          });
+        });
+        return items;
+      }
+
+      // ── Auto-save ke Firestore (debounced 800ms) ──
+      //   27 Nov: disimpan juga SEMASA MENAIP (bukan hanya bila kotak dilepaskan), dan disimpan SERTA-MERTA bila app
+      //   ditinggalkan (contoh tukar ke app Bab-Tick), jadi kumpulan dan bab baru terus sampai ke app Bab-Tick.
+      //   Kotak Nama Tajuk kosong: nama lama dikekalkan dan perubahan lain tetap disimpan.
+      let _btSaveTimer = null;
+      function btAutoSave() {
+        const indicator = document.getElementById('babtick-save-indicator');
+        if (indicator) { indicator.textContent = '⏳ Menyimpan...'; indicator.style.color = '#fcd34d'; }
+        if (_btSaveTimer) clearTimeout(_btSaveTimer);
+        _btSaveTimer = setTimeout(btSimpanSekarang, 800);
+      }
+      async function btSimpanSekarang() {
+        _btSaveTimer = null;
+        const indicator = document.getElementById('babtick-save-indicator');
+        if (!currentUser) return;
+        // Tanda tick diambil dari data TERKINI, jadi tick dari app Bab-Tick semasa editor terbuka tidak hilang
+        const terkini = activeBabTickTajuk && activeBabTickTajuk.id ? allBabTickTajuk.find(x => x.id === activeBabTickTajuk.id) : null;
+        const rawItems = btGetCurrentItems();
+        const oldItems = ((terkini || activeBabTickTajuk || {}).items) || [];
+        // 28 Nov: item yang namanya diubah kekal tanda tick (ikut kedudukan dalam kumpulan yang sama, jika nama lamanya sudah tiada)
+        // 16 Dis: kumpulan yang ditukar nama kekal tanda tick (bab lama dipadankan ikut semua nama kumpulan itu, namaDulu)
+        const sekumpulan = (it, o) => (it.namaDulu || [it.group || '']).indexOf(o.group || '') >= 0;
+        const kedudukan = {};
+        const items = rawItems.map(it => {
+          const g = it.group || '', p = kedudukan[g] = (kedudukan[g] || 0) + 1;
+          let old = oldItems.find(o => o.name === it.name && sekumpulan(it, o));
+          if (!old) {
+            const lama = oldItems.filter(o => sekumpulan(it, o))[p - 1];
+            if (lama && !rawItems.some(x => x.name === lama.name && sekumpulan(x, lama))) old = lama;
+          }
+          return { group: g, name: it.name || '', ticked: old ? !!old.ticked : false, isEmergency: !!it.isEmergency }; // simpan tanda Kecemasan kumpulan
+        });
+        try {
+          if (activeBabTickTajuk && activeBabTickTajuk.id) {
+            // 28 Nov: editor hanya simpan kumpulan dan item. Nama tajuk dan Kecemasan tajuk diubah di senarai tajuk.
+            await updateDoc(doc(db, 'users', currentUser.uid, 'bab_tick_tajuk', activeBabTickTajuk.id), { items, updatedAt: Date.now() });
+          } else {
+            const order = allBabTickTajuk.length > 0 ? Math.max(...allBabTickTajuk.map(t => t.order || 0)) + 1 : 0;
+            const data = { title: 'Subject Baru', isEmergency: false, items, order, createdAt: Date.now(), updatedAt: Date.now() };
+            const newRef = await addDoc(collection(db, 'users', currentUser.uid, 'bab_tick_tajuk'), data);
+            activeBabTickTajuk = { id: newRef.id, ...data };
+          }
+          if (indicator) { indicator.textContent = '✓ Tersimpan'; indicator.style.color = '#34d399'; }
+        } catch(e) {
+          if (indicator) { indicator.textContent = '❌ Gagal simpan'; indicator.style.color = '#f87171'; }
+        }
+      }
+      // Ada perubahan yang belum disimpan → simpan sekarang (app ditinggalkan, atau tajuk lain dibuka)
+      function btSimpanJikaMenunggu() {
+        if (!_btSaveTimer) return;
+        clearTimeout(_btSaveTimer);
+        btSimpanSekarang();
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) return;
+        btSimpanJikaMenunggu();
+        const a = document.activeElement; // 28 Nov: nama tajuk yang sedang ditaip di senarai juga disimpan
+        if (a && a.classList && a.classList.contains('bt-tajuk-nama')) a.blur();
+      });
+      window.addEventListener('pagehide', btSimpanJikaMenunggu);
+
+      // ── Padam tajuk (27 Nov: butang ✕ di senarai tajuk, sebelah Edit) ──
+      async function btDeleteTajuk(t) {
+        if (!currentUser || !t || !t.id) return;
+        const bil = (t.items || []).length;
+        if (!confirm('Padam subject "' + (t.title || '(Tanpa Nama)') + '"?' + (bil ? '\n\nSemua ' + bil + ' bab dalam subject ini juga akan dipadam.' : '') + '\nTidak boleh dipulih.')) return;
+        try {
+          await deleteDoc(doc(db, 'users', currentUser.uid, 'bab_tick_tajuk', t.id));
+          if (activeBabTickTajuk && activeBabTickTajuk.id === t.id) activeBabTickTajuk = null;
+          showToast('🗑️ Subject "' + (t.title || '') + '" dipadam.');
+        } catch(e) {
+          showToast('❌ Gagal padam: ' + e.message);
+        }
+      }
+
+      // ── Event listeners ──
+      document.getElementById('btn-go-babtick').addEventListener('click', () => {
+        btSubscribe();
+        showSection(sectionBabTick);
+      });
+      document.getElementById('btn-back-home-babtick').addEventListener('click', () => {
+        if (_btUnsub) { _btUnsub(); _btUnsub = null; }
+        showSection(sectionHome);
+      });
+      document.getElementById('btn-back-babtick-list').addEventListener('click', () => {
+        btSyncDomToGroups();
+        showSection(sectionBabTick);
+      });
+      document.getElementById('btn-add-babtick-tajuk').addEventListener('click', async () => {
+        if (!currentUser) return;
+        try {
+          const order = allBabTickTajuk.length > 0 ? Math.max(...allBabTickTajuk.map(t => t.order || 0)) + 1 : 0;
+          const newRef = await addDoc(collection(db, 'users', currentUser.uid, 'bab_tick_tajuk'), {
+            title: 'Subject Baru',
+            isEmergency: false,
+            items: [],
+            order,
+            createdAt: Date.now(),
+            updatedAt: Date.now()
+          });
+          // 28 Nov: tajuk baru kekal di senarai dan kotak namanya terus dipilih untuk ditaip. Kumpulan dan item ditambah melalui Edit.
+          _btFokusBaru = newRef.id;
+          btRenderTajukList();
+          showToast('Taip nama subject baru, kemudian tekan Edit untuk tambah kumpulan dan bab.');
+        } catch(e) {
+          showToast('❌ Gagal tambah subject: ' + e.message);
+        }
+      });
+      document.getElementById('btn-add-babtick-group').addEventListener('click', () => {
+        btSyncDomToGroups(); // simpan nilai semasa dulu sebelum render semula
+        btGroups.push({ name: '', items: [''] });
+        btRenderGroups();
+        setTimeout(() => {
+          const inputs = document.querySelectorAll('.bt-group-name-input');
+          if (inputs.length) inputs[inputs.length - 1].focus();
+        }, 50);
+      });
+      // 27 Nov: butang Padam tajuk kini di senarai tajuk (✕ sebelah Edit)
+      // 27 Nov: simpan semasa menaip nama kumpulan atau item (bukan hanya bila kotak dilepaskan)
+      document.getElementById('babtick-item-list').addEventListener('input', e => {
+        if (e.target.classList.contains('bt-group-name-input') || e.target.classList.contains('bt-item-name-input')) btAutoSave();
+      });
+
+      // ── 🔍 CARIAN: kotak atas = CARI KUMPULAN (nama kumpulan), kotak bawah = CARI BAB (nama bab) ──
+      //   Boleh guna satu atau kedua-duanya sekali. Longgar: susunan perkataan tidak penting, huruf besar/kecil, jarak dan
+      //   tanda baca diabaikan ("kadpelajar" = "kad pelajar"), salah taip satu huruf dimaafkan untuk perkataan 4 huruf ke atas.
+      //   Kumpulan / item kosong (baru ditambah) sentiasa dipaparkan. Yang tersorok masih disimpan seperti biasa.
+      //   Enter = papan kekunci ditutup dan skrin terus ke padanan pertama.
+      function btCariNorm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim(); }
+      // Beza paling banyak satu huruf (tambah, buang atau tukar satu huruf)
+      function btCariSatuHuruf(a, b) {
+        if (Math.abs(a.length - b.length) > 1) return false;
+        let i = 0, j = 0, beza = 0;
+        while (i < a.length && j < b.length) {
+          if (a[i] === b[j]) { i++; j++; continue; }
+          if (++beza > 1) return false;
+          if (a.length > b.length) i++;
+          else if (a.length < b.length) j++;
+          else { i++; j++; }
+        }
+        return beza + (a.length - i) + (b.length - j) <= 1;
+      }
+      function btCariKena(kata, teks) {
+        if (!kata.length || !teks) return false;
+        const rapat = teks.replace(/ /g, ''), token = teks.split(' ');
+        return kata.every(k => teks.includes(k) || rapat.includes(k) ||
+          (k.length >= 4 && token.some(t => btCariSatuHuruf(k, t) || (t.length > k.length && btCariSatuHuruf(k, t.slice(0, k.length))))));
+      }
+      function btCariTapis() {
+        const inG = document.getElementById('babtick-cari-kumpulan'), inI = document.getElementById('babtick-cari-item');
+        const list = document.getElementById('babtick-item-list'), info = document.getElementById('babtick-cari-info');
+        if (!inG || !inI || !list) return null;
+        const qG = btCariNorm(inG.value), qI = btCariNorm(inI.value);
+        const kataG = qG ? qG.split(' ') : [], kataI = qI ? qI.split(' ') : [];
+        let bilG = 0, bilI = 0, pertama = null;
+        list.querySelectorAll(':scope > div').forEach(grpDiv => {
+          const gIn = grpDiv.querySelector('.bt-group-name-input');
+          if (!gIn) return;
+          const gNama = btCariNorm(gIn.value);
+          const gKena = kataG.length > 0 && !!gNama && btCariKena(kataG, gNama);
+          const gOk = !kataG.length || !gNama || gKena;
+          let adaItem = false;
+          grpDiv.querySelectorAll('.bt-item-name-input').forEach(iIn => {
+            const row = iIn.parentElement, nama = btCariNorm(iIn.value);
+            const kena = kataI.length > 0 && !!nama && btCariKena(kataI, nama);
+            const ok = gOk && (!kataI.length || !nama || kena);
+            row.style.display = ok ? '' : 'none';
+            row.style.background = (ok && kena) ? 'rgba(52,211,153,0.12)' : '';
+            if (ok) adaItem = true;
+            if (ok && kena) { bilI++; if (!pertama) pertama = row; }
+          });
+          const nampak = gOk && (!kataI.length || adaItem);
+          grpDiv.style.display = nampak ? '' : 'none';
+          grpDiv.style.boxShadow = (nampak && gKena) ? '0 0 0 2px rgba(52,211,153,0.55)' : '';
+          if (nampak && gKena) { bilG++; if (!pertama) pertama = grpDiv; }
+        });
+        document.getElementById('btn-babtick-cari-kumpulan-kosong').style.display = qG ? '' : 'none';
+        document.getElementById('btn-babtick-cari-kosong').style.display = qI ? '' : 'none';
+        if (info) {
+          const bahagian = [];
+          if (kataG.length) bahagian.push(bilG + ' kumpulan');
+          if (kataI.length) bahagian.push(bilI + ' bab');
+          const tiada = (kataG.length && !bilG) || (kataI.length && !bilI);
+          info.style.display = bahagian.length ? '' : 'none';
+          info.textContent = tiada ? 'Tiada yang sepadan' : bahagian.join(' · ') + ' dijumpai';
+          info.style.color = tiada ? '#f87171' : '#6ee7b7';
+        }
+        return pertama;
+      }
+      ['babtick-cari-kumpulan', 'babtick-cari-item'].forEach(id => {
+        const inp = document.getElementById(id);
+        inp.addEventListener('input', btCariTapis);
+        inp.addEventListener('keydown', e => {
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          const p = btCariTapis();
+          e.target.blur();
+          if (p) setTimeout(() => p.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
+        });
+      });
+      [['btn-babtick-cari-kumpulan-kosong', 'babtick-cari-kumpulan'], ['btn-babtick-cari-kosong', 'babtick-cari-item']].forEach(([b, i]) => {
+        document.getElementById(b).addEventListener('click', () => {
+          const inp = document.getElementById(i);
+          inp.value = '';
+          btCariTapis();
           inp.focus();
         });
       });
