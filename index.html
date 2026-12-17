@@ -2748,6 +2748,7 @@ They immortalized the hero in a statue.
           <button id="pkt-btn-tambah" class="btn btn-sm" style="flex:1;background:linear-gradient(135deg,#16a34a,#15803d);border:none;color:#fff;">+ Fakta</button>
           <button id="pkt-btn-jana" class="btn btn-secondary btn-sm" style="flex:1;border-color:#0891b2;color:#67e8f9;">📥 Jana Pukal</button>
           <button id="pkt-btn-format" class="btn btn-secondary btn-sm" style="flex:1;border-color:#22d3ee;color:#67e8f9;">📄 Format</button>
+          <button id="pkt-btn-print" class="btn btn-secondary btn-sm" style="flex:1;border-color:#e5e7eb;color:#f8fafc;">🖨️ Print</button>
         </div>
         <div style="font-size:0.66rem;color:var(--subtext);padding:2px 12px 6px;">Merah belum mula, kuning separuh siap, hijau siap dihafal. Gesel untuk alih, cubit untuk zum, tekan kotak untuk pilihan.</div>
         <div id="pkt-viewport" style="flex:1;position:relative;overflow:hidden;touch-action:none;background:#020617;">
@@ -2760,6 +2761,33 @@ They immortalized the hero in a statue.
             <button id="pkt-zoom-masuk" class="btn btn-secondary btn-sm" style="width:44px;font-size:1.1rem;">+</button>
             <button id="pkt-zoom-keluar" class="btn btn-secondary btn-sm" style="width:44px;font-size:1.1rem;">−</button>
             <button id="pkt-zoom-pusat" class="btn btn-secondary btn-sm" style="width:44px;font-size:0.95rem;">⌖</button>
+          </div>
+        </div>
+      </div>
+      <!-- ══ 🖨️ PRINT CORAK KINDLE (17 Dis): A4 dibahagi 4, satu muka = satu skrin Kindle Ringan, turutan sama macam SETERUSNYA ══ -->
+      <div id="pck-modal" style="display:none;position:fixed;inset:0;z-index:100015;background:rgba(0,0,0,.85);align-items:center;justify-content:center;padding:16px;">
+        <div style="background:#0f172a;border:1px solid #cbd5e1;border-radius:16px;padding:16px;width:100%;max-width:520px;max-height:92vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:1rem;font-weight:700;color:#f8fafc;">🖨️ Print Corak Kindle</div>
+          <div id="pck-bab" style="font-size:0.8rem;font-weight:700;color:#86efac;"></div>
+          <div style="font-size:0.72rem;color:#94a3b8;line-height:1.6;">Satu muka = satu skrin Kindle Ringan (A4 dibahagi 4). Turutan sama macam tekan SETERUSNYA: F1, F2, rantai isi, kad penuh, siap. Flip, Keyword, Show ( ) dan Unhide dicetak di bawah setiap muka. Tutup dengan tangan, buka bila perlu.</div>
+          <div style="font-size:0.72rem;font-weight:700;color:#cbd5e1;margin-top:4px;">Dari fakta</div>
+          <select id="pck-dari" style="width:100%;box-sizing:border-box;background:rgba(0,0,0,.3);border:1px solid #475569;border-radius:8px;color:#e5e7eb;padding:9px 8px;font-size:0.82rem;outline:none;"></select>
+          <div style="font-size:0.72rem;font-weight:700;color:#cbd5e1;margin-top:4px;">Hingga fakta</div>
+          <select id="pck-hingga" style="width:100%;box-sizing:border-box;background:rgba(0,0,0,.3);border:1px solid #475569;border-radius:8px;color:#e5e7eb;padding:9px 8px;font-size:0.82rem;outline:none;"></select>
+          <div style="font-size:0.72rem;font-weight:700;color:#cbd5e1;margin-top:4px;">Ulangan F1 dan F2 (Kindle: 5 kali)</div>
+          <label style="display:flex;gap:8px;align-items:flex-start;font-size:0.8rem;color:#e5e7eb;line-height:1.45;cursor:pointer;"><input type="radio" name="pck-ulang" value="tanda" checked style="margin-top:3px;"><span>1 muka + 5 kotak tanda <span style="color:#94a3b8;">(jimat kertas)</span></span></label>
+          <label style="display:flex;gap:8px;align-items:flex-start;font-size:0.8rem;color:#e5e7eb;line-height:1.45;cursor:pointer;"><input type="radio" name="pck-ulang" value="salin" style="margin-top:3px;"><span>5 muka sama <span style="color:#94a3b8;">(betul-betul macam Kindle)</span></span></label>
+          <div style="font-size:0.72rem;font-weight:700;color:#cbd5e1;margin-top:4px;">Susunan atas kertas A4</div>
+          <label style="display:flex;gap:8px;align-items:flex-start;font-size:0.8rem;color:#e5e7eb;line-height:1.45;cursor:pointer;"><input type="radio" name="pck-susun" value="baca" checked style="margin-top:3px;"><span>1 2 / 3 4 setiap helai</span></label>
+          <label style="display:flex;gap:8px;align-items:flex-start;font-size:0.8rem;color:#e5e7eb;line-height:1.45;cursor:pointer;"><input type="radio" name="pck-susun" value="potong" style="margin-top:3px;"><span>Potong timbunan <span style="color:#94a3b8;">(tindan semua helai, potong sekali gus, susun 4 timbunan ikut nombor)</span></span></label>
+          <div style="font-size:0.72rem;font-weight:700;color:#cbd5e1;margin-top:4px;">Masukkan</div>
+          <label style="display:flex;gap:8px;align-items:flex-start;font-size:0.8rem;color:#e5e7eb;line-height:1.45;cursor:pointer;"><input type="checkbox" id="pck-gambar" checked style="margin-top:3px;"><span>Gambar</span></label>
+          <label style="display:flex;gap:8px;align-items:flex-start;font-size:0.8rem;color:#e5e7eb;line-height:1.45;cursor:pointer;"><input type="checkbox" id="pck-rantai" checked style="margin-top:3px;"><span>Rantai isi (RECAP)</span></label>
+          <div id="pck-kira" style="font-size:0.8rem;color:#fde68a;background:rgba(234,179,8,0.08);border:1px solid rgba(234,179,8,0.35);border-radius:8px;padding:8px 10px;margin-top:4px;"></div>
+          <div style="font-size:0.68rem;color:#64748b;line-height:1.5;">Tetapan print: kertas A4, Margin: Tiada (None), Skala 100%, buang tanda "Headers and footers".</div>
+          <div style="display:flex;gap:8px;">
+            <button id="pck-batal" type="button" style="flex:1;padding:10px;border-radius:999px;background:transparent;border:1px solid #334155;color:#94a3b8;cursor:pointer;">Batal</button>
+            <button id="pck-print" type="button" style="flex:2;padding:12px;border-radius:999px;background:#f8fafc;border:2px solid #000;color:#000;font-weight:700;font-size:.9rem;cursor:pointer;">🖨️ Print</button>
           </div>
         </div>
       </div>
@@ -3069,6 +3097,7 @@ They immortalized the hero in a statue.
           <button id="btn-export-pdf-fakta-landscape" data-orient="landscape" class="btn btn-sm" style="flex:1;background:linear-gradient(135deg,#d97706,#b45309);border:none;color:white;">⭐ Landscape 3×2</button>
         </div>
         <button id="btn-export-pdf-fakta-kindle" class="btn btn-sm mt-8" style="width:100%;background:linear-gradient(135deg,#7c3aed,#5b21b6);border:none;color:white;">📖 Export Kindle PDF (1 Kad = 1 Halaman)</button>
+        <button id="btn-print-corak-kindle" class="btn btn-sm mt-8" style="width:100%;background:#fff;border:2px solid #000;color:#000;font-weight:700;">🖨️ Print Corak Kindle (A4 ÷ 4) · Peta Bab</button>
 
         <!-- ======== MESIN IMEJ FAKTA (xAI Imagine) — page Isi Laci ======== -->
         <div id="mesin-imej-fakta-panel" style="margin-top:10px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.35);border-radius:14px;padding:12px;">
@@ -35740,6 +35769,282 @@ mifRefreshKeyStatus();
       if (sectionSem && sectionSem.classList.contains('active')) pktPanduan();
     } catch (e) { console.warn('Peta fakta:', e); }
   }
+
+  // ══════════ 🖨️ PRINT CORAK KINDLE (17 Dis 2026) ══════════
+  // Bab peta dicetak ikut turutan Kindle Ringan, sama macam tekan SETERUSNYA dari fakta pertama hingga akhir:
+  //   setiap isi: [kad gambar] F1 (ayat BM), F2 (terjemahan BI), rantai isi (selepas isi 2 hingga isi sebelum akhir),
+  //   kemudian kad penuh dan kad siap bagi setiap fakta. Satu muka = satu skrin Kindle = suku kertas A4.
+  //   Kurungan disorok macam Kindle. Flip, Keyword, Show ( ) dan Unhide dicetak di bawah muka (tutup dengan tangan).
+  //   Ulangan: 1 muka + 5 kotak tanda (jimat kertas) atau 5 muka sama. Tiada apa ditulis ke Firestore.
+  const PCK_KUNCI = 'fakta_print_kindle_opsi';
+  const PCK_TEKS_G = 'Hafal gambar ini terlebih dahulu.\nTutup mata dan bayangkan imej tersebut.\nBuka mata semula, kemudian tekan SETERUSNYA.\nUlang langkah ini sebanyak 5 kali.';
+  const PCK_TEKS_G2 = 'Gambar 1 digunakan sementara waktu.\nGambar 2 belum tersedia. Sila tambah melalui telefon anda.\nTekan SETERUSNYA untuk meneruskan.';
+  let pckTid = null;
+
+  // Sama dengan Kindle: perkataan dalam kurungan disorok pada kad Laci Fakta
+  function pckSorok(t) {
+    const asal = String(t ?? '');
+    let s = asal, p;
+    do { p = s; s = s.replace(/[ \t]*\([^()]*\)/g, ''); } while (s !== p);
+    s = s.replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n[ \t]+/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/^[ \t]+/, '');
+    return s.replace(/\s/g, '') === '' ? asal : s;
+  }
+
+  // Senarai muka ikut turutan kad Kindle Ringan (pkKad). Satu objek = satu skrin Kindle.
+  function pckMuka(tid, o) {
+    const P = pktPokok(tid), t = pktTopik(tid), bab = (t && t.name) || '', B = P.berisi;
+    let a = B.findIndex(d => d.id === o.dari), b = B.findIndex(d => d.id === o.hingga);
+    if (a < 0) a = 0;
+    if (b < 0) b = B.length - 1;
+    if (b < a) [a, b] = [b, a];
+    const salin = o.ulang === 'salin', N = salin ? 5 : 1, muka = [];
+    let bilIsi = 0;
+    const tolak = x => muka.push(Object.assign({ jenis: '', mod: '', sisi: '', teks: '', img: '', prog: '', tanda: 0, meta: '', gaya: '', besar: false, butang: [] }, x));
+    const ulang = r => salin ? { prog: (r + 1) + ' / 5' } : { tanda: 5 };
+    // Kad rantai isi / kad penuh. Kindle: SETERUSNYA pertama tunjuk jawapan, kedua ke kad seterusnya.
+    // Jimat kertas: jawapan dalam butang Unhide (satu muka). Jawapan terlalu panjang → muka jawapan sendiri.
+    // Senarai isi yang sangat panjang dipecah kepada beberapa muka supaya tulisan tidak terlalu kecil.
+    const kadIsi = (awal, nama, n, semuaBm, kk) => {
+      const prog = n === 1 ? 'Isi 1' : 'Isi 1 hingga ' + n;
+      const sebut = n === 1 ? 'Sebut isi fakta ini.' : 'Sebut isi 1 hingga ' + n + '.';
+      const baris = semuaBm.slice(0, n), jawapan = baris.join('\n');
+      const asing = salin || jawapan.length + kk.length > 800;
+      tolak({ jenis: 'kad', mod: awal + nama, sisi: 'NAMA FAKTA', teks: nama + '\n\n' + sebut + '\n\nJawapan disorok.', prog,
+        meta: 'Sebut dahulu, kemudian tekan UNHIDE atau SETERUSNYA.', besar: true, keSeterusnya: asing,
+        butang: [['Unhide', asing ? '' : jawapan], ['Keyword', kk]] });
+      if (!asing) return;
+      const bahagian = [];
+      baris.forEach(x => { const akhir = bahagian[bahagian.length - 1]; if (akhir && akhir.join('\n').length + x.length < 1200) akhir.push(x); else bahagian.push([x]); });
+      bahagian.forEach((x, i) => tolak({ jenis: 'kad', mod: awal + nama, prog, teks: nama + '\n\n' + sebut + '\n\n' + x.join('\n'),
+        sisi: (n === 1 ? 'ISI FAKTA' : 'SEMUA ISI') + (bahagian.length > 1 ? ' ' + (i + 1) + '/' + bahagian.length : '') }));
+    };
+    for (let j = a; j <= b; j++) {
+      const d = B[j], nama = d.title || 'Fakta', isi = pktIsi(d), M = isi.length;
+      const pc = isi.map(it => pktPecah(it.ayat));
+      const semuaBm = pc.map((p, i) => (i + 1) + '. ' + p.bm);
+      const kkHingga = n => pc.slice(0, n).map((p, i) => p.kk ? (i + 1) + '. ' + p.kk : '').filter(x => x).join('\n') || '(Tiada kata kunci)';
+      bilIsi += M;
+      for (let k = 0; k < M; k++) {
+        const it = isi[k], p = pc[k], lbl = nama + ', isi ' + (k + 1) + ' daripada ' + M;
+        const img = o.gambar ? String(it.imageUrl || '') : '';
+        const kw = p.kk || '(Tiada kata kunci untuk isi ini)';
+        // Kad gambar: 5 kali gambar 1, kemudian 5 kali gambar 2 (tiada gambar 2: Kindle guna gambar 1 dengan nota)
+        if (img) {
+          const ada2 = !!it.imageUrl11;
+          for (let g = 0; g < 2; g++) {
+            if (g === 1 && !ada2 && !salin) continue; // jimat kertas: gambar 2 belum ada
+            for (let r = 0; r < N; r++) tolak({ jenis: 'gambar', gaya: 'tips', img: g === 1 && ada2 ? String(it.imageUrl11) : img,
+              teks: g === 1 && !ada2 ? PCK_TEKS_G2 : PCK_TEKS_G, ...(salin ? { prog: (g * 5 + r + 1) + ' / 10' } : { tanda: 5 }) });
+          }
+        }
+        // F1 x5: ayat BM, Flip = terjemahan BI
+        for (let r = 0; r < N; r++) tolak({ jenis: 'f1', mod: 'F1, ' + lbl, sisi: 'AYAT BAHASA MELAYU', teks: p.bm || '(kosong)', img, ...ulang(r),
+          butang: [['Flip', p.bi || '(Tiada terjemahan)'], ['Keyword', kw]] });
+        // F2 x5: terjemahan BI (tiada BI: nama fakta dan nombor isi), Flip = ayat BM
+        for (let r = 0; r < N; r++) tolak({ jenis: 'f2', mod: 'F2, ' + lbl, sisi: p.bi ? 'TERJEMAHAN BAHASA INGGERIS' : 'NAMA FAKTA DAN NOMBOR ISI',
+          teks: p.bi || (nama + '\nIsi ' + (k + 1) + ' daripada ' + M), img, ...ulang(r),
+          butang: [['Flip', p.bm || '(kosong)'], ['Keyword', kw]] });
+        // Rantai isi 1 hingga isi ini: selepas isi 2 hingga isi sebelum akhir (isi akhir diganti kad penuh)
+        if (o.rantai && k >= 1 && k < M - 1) kadIsi('RANTAI ISI, ', nama, k + 1, semuaBm, kkHingga(k + 1));
+      }
+      kadIsi('KAD PENUH, ', nama, M, semuaBm, kkHingga(M));
+      const nx = B[j + 1];
+      tolak({ jenis: 'siap', mod: 'SIAP, ' + nama, gaya: 'tips', teks: 'Fakta "' + nama + '" siap dihafal.' +
+        (nx ? '\n\nFakta seterusnya: ' + (nx.title || 'Fakta') + '.\nTekan SETERUSNYA untuk mula.' : '\nSemua fakta dalam bab "' + bab + '" siap dihafal.') });
+    }
+    // Kurungan disorok macam Kindle. Show ( ) = ayat asal muka itu (bukan kad rantai/penuh yang panjang).
+    muka.forEach(m => {
+      const s = pckSorok(m.teks);
+      m.butang = m.butang.map(x => [x[0], pckSorok(x[1])]);
+      if (s !== m.teks && (m.jenis === 'f1' || m.jenis === 'f2')) m.butang.push(['Show ( )', m.teks]);
+      m.teks = s;
+    });
+    return { muka, bab, fakta: b - a + 1, isi: bilIsi };
+  }
+
+  const PCK_CSS = `
+@page { size: A4 portrait; margin: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: #fff; color: #000; font-family: Georgia, "Times New Roman", serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.helai { position: relative; width: 210mm; height: 296mm; display: grid; grid-template-columns: 105mm 105mm; grid-template-rows: 148mm 148mm; overflow: hidden; background: #fff; page-break-after: always; break-after: page; }
+.helai.akhir { page-break-after: auto; break-after: auto; }
+.gv { position: absolute; left: 105mm; top: 0; bottom: 0; border-left: 0.25mm dashed #9ca3af; }
+.gh { position: absolute; top: 148mm; left: 0; right: 0; border-top: 0.25mm dashed #9ca3af; }
+.muka { width: 105mm; height: 148mm; padding: 6mm 6.5mm 5.5mm; display: flex; flex-direction: column; overflow: hidden; }
+.status { flex-shrink: 0; display: flex; border: 0.25mm solid #000; background: #f5f5f5; font-size: 6.8pt; line-height: 1.3; }
+.status .s1 { flex: 1; min-width: 0; text-align: center; padding: 0.7mm 1.5mm; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status .no { flex-shrink: 0; border-left: 0.25mm solid #000; background: #fff; font-weight: bold; padding: 0.7mm 1.8mm; }
+.kotak { flex: 1 1 auto; min-height: 0; margin-top: 1mm; border: 0.7mm solid #000; border-radius: 2.2mm; padding: 1.4mm 2mm; text-align: center; display: flex; flex-direction: column; overflow: hidden; }
+.mod { font-size: 6.5pt; font-weight: bold; letter-spacing: 0.04em; text-transform: uppercase; line-height: 1.3; }
+.sisi { font-size: 6.5pt; font-weight: bold; margin-top: 0.3mm; line-height: 1.3; }
+.tengah { margin: auto 0; padding: 1mm 0; }
+.gbr { display: block; max-width: 100%; max-height: 52mm; margin: 0 auto 1.5mm; border: 0.25mm solid #000; filter: grayscale(100%); object-fit: contain; }
+.teks { font-size: 13pt; line-height: 1.3; font-weight: bold; white-space: pre-wrap; word-break: break-word; }
+.teks.tips { font-weight: normal; text-align: left; font-size: 9.5pt; line-height: 1.4; }
+.prog { font-size: 7.2pt; margin-top: 0.4mm; line-height: 1.3; }
+.kt { display: inline-block; width: 3.3mm; height: 3.3mm; border: 0.35mm solid #000; border-radius: 0.6mm; margin-left: 1.3mm; vertical-align: -0.8mm; }
+.meta { font-size: 6.5pt; color: #444; margin-top: 0.3mm; line-height: 1.3; }
+.next { flex-shrink: 0; margin-top: 1.3mm; background: #000; color: #fff; border-radius: 1.3mm; text-align: center; font-weight: bold; font-size: 8.5pt; padding: 1.3mm; letter-spacing: 0.02em; }
+.bawah { flex-shrink: 0; font-size: 7.5pt; }
+.b { display: flex; align-items: flex-start; gap: 1.6mm; margin-top: 1mm; line-height: 1.25; }
+.bl { flex: 0 0 14.5mm; border: 0.45mm solid #000; border-radius: 1.3mm; text-align: center; font-weight: bold; font-size: 6.3pt; padding: 0.7mm 0; line-height: 1.2; }
+.bt { flex: 1; min-width: 0; white-space: pre-wrap; word-break: break-word; }
+#alat { font-family: Arial, sans-serif; background: #111827; color: #f9fafb; padding: 12px 14px; font-size: 14px; line-height: 1.6; position: sticky; top: 0; z-index: 5; }
+#alat button { margin-top: 6px; padding: 10px 18px; font-size: 15px; font-weight: bold; border-radius: 999px; border: 2px solid #fff; background: #fff; color: #000; }
+#alat-status { color: #fde68a; }
+@media screen { body { background: #9ca3af; } .helai { margin: 10px auto; box-shadow: 0 2px 10px rgba(0,0,0,.35); } }
+@media print { #alat { display: none !important; } .helai { margin: 0; box-shadow: none; } }
+`;
+
+  // Skrip dalam tetingkap print (ES5): tunggu gambar, kecilkan tulisan yang tak muat, kemudian buka dialog print
+  const PCK_SKRIP = `
+(function () {
+  var MM = 96 / 25.4, st = document.getElementById('alat-status'), dah = false;
+  function tulis(t) { if (st) st.textContent = t; }
+  function muat(m) {
+    var k = m.querySelector('.kotak'), t = m.querySelector('.teks'), g = m.querySelector('.gbr'), bw = m.querySelector('.bawah'), n = 0;
+    if (!k || !t) return;
+    if (bw) {
+      var had = m.clientHeight * (/ besar/.test(' ' + m.className) ? 0.6 : 0.42), fb = 7.5;
+      while (bw.offsetHeight > had && fb > 4.5) { fb -= 0.25; bw.style.fontSize = fb + 'pt'; }
+    }
+    var tips = /tips/.test(t.className), ft = tips ? 9.5 : (t.textContent.length > 80 ? 11 : 13);
+    t.style.fontSize = ft + 'pt';
+    while (k.scrollHeight > k.clientHeight + 1 && n++ < 300) {
+      if (ft > 9) ft -= 0.5;
+      else if (g && g.style.display !== 'none' && g.offsetHeight > 18 * MM) g.style.maxHeight = Math.floor(g.offsetHeight / MM - 3) + 'mm';
+      else if (ft > 5) ft -= 0.25;
+      else break;
+      t.style.fontSize = ft + 'pt';
+    }
+  }
+  function siap() {
+    if (dah) return;
+    dah = true;
+    var ms = document.querySelectorAll('.muka'), i;
+    for (i = 0; i < ms.length; i++) muat(ms[i]);
+    tulis('Siap. Kalau tetingkap print tidak keluar, tekan butang Print.');
+    setTimeout(function () { window.print(); }, 500);
+  }
+  var im = document.querySelectorAll('img.gbr'), baki = im.length, j;
+  function satu() { baki--; tulis('Memuat gambar ' + (im.length - baki) + ' daripada ' + im.length + '...'); if (baki <= 0) siap(); }
+  function rosak() { this.style.display = 'none'; satu(); }
+  if (!baki) siap();
+  else {
+    tulis('Memuat gambar 0 daripada ' + im.length + '...');
+    for (j = 0; j < im.length; j++) {
+      if (im[j].complete) { if (!im[j].naturalWidth) im[j].style.display = 'none'; satu(); }
+      else { im[j].onload = satu; im[j].onerror = rosak; }
+    }
+    setTimeout(siap, 20000);
+  }
+})();
+`;
+
+  function pckHtmlMuka(m, no, jum, bab) {
+    const e = pktEsc;
+    const prog = m.tanda ? `<div class="prog">ULANG ${m.tanda} KALI${'<span class="kt"></span>'.repeat(m.tanda)}</div>` : (m.prog ? `<div class="prog">${e(m.prog)}</div>` : '');
+    const butang = m.butang.map(x => `<div class="b"><span class="bl">${e(x[0])}</span><span class="bt">${e(x[1])}</span></div>`).join('');
+    return `<div class="muka${m.besar ? ' besar' : ''}"><div class="status"><span class="s1">FAKTA · ${e(bab)}</span><span class="no">${no}/${jum}</span></div>`
+      + `<div class="kotak">${m.mod ? `<div class="mod">${e(m.mod)}</div>` : ''}${m.sisi ? `<div class="sisi">${e(m.sisi)}</div>` : ''}`
+      + `<div class="tengah">${m.img ? `<img class="gbr" src="${e(m.img)}" alt="">` : ''}<div class="teks${m.gaya === 'tips' ? ' tips' : ''}">${e(m.teks)}</div></div>`
+      + `${prog}${m.meta ? `<div class="meta">${e(m.meta)}</div>` : ''}</div>`
+      + `<div class="next">SETERUSNYA</div>${butang ? `<div class="bawah">${butang}</div>` : ''}</div>`;
+  }
+
+  // A4 = 4 muka. Susunan "baca": 1 2 / 3 4 setiap helai. Susunan "potong": tindan semua helai dan potong sekali,
+  // timbunan kiri atas = muka 1 hingga S, kanan atas = S+1 hingga 2S, kiri bawah, kanan bawah.
+  function pckHtml(r, o) {
+    const n = r.muka.length, S = Math.ceil(n / 4), e = pktEsc;
+    r.muka.forEach((m, i) => { if (m.keSeterusnya) m.butang[0][1] = 'Jawapan di muka ' + (i + 2) + '.'; });
+    let helai = '';
+    for (let s = 0; s < S; s++) {
+      let isi = '';
+      for (let q = 0; q < 4; q++) {
+        const i = o.susun === 'potong' ? q * S + s : s * 4 + q;
+        isi += i < n ? pckHtmlMuka(r.muka[i], i + 1, n, r.bab) : '<div class="muka"></div>';
+      }
+      helai += `<div class="helai${s === S - 1 ? ' akhir' : ''}"><i class="gv"></i><i class="gh"></i>${isi}</div>`;
+    }
+    return `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=840">`
+      + `<title>Corak Kindle - ${e(r.bab)}</title><style>${PCK_CSS}</style></head><body>`
+      + `<div id="alat"><b>🖨️ Print Corak Kindle</b> · ${e(r.bab)}<br>${r.fakta} fakta · ${r.isi} isi · ${n} muka · ${S} helai A4 · `
+      + `${o.ulang === 'salin' ? '5 muka sama' : '1 muka + 5 kotak tanda'} · ${o.susun === 'potong' ? 'potong timbunan' : '1 2 / 3 4 setiap helai'}<br>`
+      + `Tetapan print: kertas A4 · Margin: Tiada (None) · Skala 100% · buang "Headers and footers"<br>`
+      + `<span id="alat-status">Menyusun muka...</span><br><button type="button" onclick="window.print()">🖨️ Print</button></div>`
+      + helai + `<script>${PCK_SKRIP}<\/script></body></html>`;
+  }
+
+  function pckOpsiSimpan() {
+    try { const o = JSON.parse(localStorage.getItem(PCK_KUNCI) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+  }
+  function pckOpsi() {
+    const ulang = document.querySelector('input[name="pck-ulang"]:checked'), susun = document.querySelector('input[name="pck-susun"]:checked');
+    return { dari: pktEl('pck-dari').value, hingga: pktEl('pck-hingga').value,
+      ulang: ulang && ulang.value === 'salin' ? 'salin' : 'tanda', susun: susun && susun.value === 'potong' ? 'potong' : 'baca',
+      gambar: !!pktEl('pck-gambar').checked, rantai: !!pktEl('pck-rantai').checked };
+  }
+  function pckKira() {
+    if (!pckTid) return;
+    const r = pckMuka(pckTid, pckOpsi()), n = r.muka.length;
+    pktEl('pck-kira').innerHTML = `<b>${r.fakta}</b> fakta · <b>${r.isi}</b> isi → <b>${n}</b> muka Kindle → <b>${Math.ceil(n / 4)}</b> helai A4`;
+  }
+  function pckBuka(tid) {
+    if (!currentUser) return;
+    const P = tid ? pktPokok(tid) : null;
+    if (!P || !P.berisi.length) { showToast('⚠️ Bab ini belum ada fakta berisi di Peta Bab. Print Corak Kindle untuk fakta peta sahaja.', 4500); return; }
+    pckTid = tid;
+    try { toastNotification.style.zIndex = '100050'; } catch (e) {}
+    const t = pktTopik(tid);
+    pktEl('pck-bab').textContent = '📘 ' + ((t && t.name) || '(tiada nama)');
+    const pilihan = P.berisi.map((d, i) => {
+      let dalam = 0, k = P.induk.get(d.id);
+      while (k && dalam < 8) { dalam++; k = P.induk.get(k); }
+      return `<option value="${pktEsc(d.id)}">${'\u00a0\u00a0\u00a0'.repeat(dalam)}${i + 1}. ${pktEsc(d.title || 'Fakta')} (${pktIsi(d).length} isi)</option>`;
+    }).join('');
+    pktEl('pck-dari').innerHTML = pilihan;
+    pktEl('pck-hingga').innerHTML = pilihan;
+    pktEl('pck-dari').selectedIndex = 0;
+    pktEl('pck-hingga').selectedIndex = P.berisi.length - 1;
+    const o = pckOpsiSimpan();
+    document.querySelectorAll('input[name="pck-ulang"]').forEach(x => { x.checked = x.value === (o.ulang === 'salin' ? 'salin' : 'tanda'); });
+    document.querySelectorAll('input[name="pck-susun"]').forEach(x => { x.checked = x.value === (o.susun === 'potong' ? 'potong' : 'baca'); });
+    pktEl('pck-gambar').checked = o.gambar !== false;
+    pktEl('pck-rantai').checked = o.rantai !== false;
+    pktEl('pck-modal').style.display = 'flex';
+    pckKira();
+  }
+  function pckTutup() {
+    const m = pktEl('pck-modal');
+    if (m) m.style.display = 'none';
+  }
+  function pckPrint() {
+    if (!pckTid) return;
+    const o = pckOpsi();
+    try { localStorage.setItem(PCK_KUNCI, JSON.stringify({ ulang: o.ulang, susun: o.susun, gambar: o.gambar, rantai: o.rantai })); } catch (e) {}
+    const r = pckMuka(pckTid, o);
+    if (!r.muka.length) { showToast('⚠️ Tiada muka untuk dicetak.'); return; }
+    const w = window.open('', '_blank');
+    if (!w) { showToast('⚠️ Tetingkap print disekat. Benarkan pop-up untuk app ini, kemudian cuba lagi.', 5000); return; }
+    w.document.open();
+    w.document.write(pckHtml(r, o));
+    w.document.close();
+    try { w.focus(); } catch (e) {}
+    pckTutup();
+    showToast(`🖨️ ${r.muka.length} muka (${Math.ceil(r.muka.length / 4)} helai A4) dibuka untuk print.`, 4000);
+  }
+  pktEl('pkt-btn-print')?.addEventListener('click', () => pckBuka(pkt.topikId));
+  pktEl('btn-print-corak-kindle')?.addEventListener('click', () => pckBuka(currentTopicId));
+  pktEl('pck-batal')?.addEventListener('click', pckTutup);
+  pktEl('pck-print')?.addEventListener('click', pckPrint);
+  pktEl('pck-modal')?.addEventListener('change', e => {
+    const d = pktEl('pck-dari'), h = pktEl('pck-hingga');
+    if (d.selectedIndex > h.selectedIndex) {
+      if (e.target === h) d.selectedIndex = h.selectedIndex;
+      else h.selectedIndex = d.selectedIndex;
+    }
+    pckKira();
+  });
 
   </script>
 </body>
