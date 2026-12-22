@@ -35913,11 +35913,12 @@ mifRefreshKeyStatus();
         </div>`;
       if (!info.length) h += '<div class="empty-state mt-8">Belum ada bab. Tekan + Bab baru.</div>';
       info.forEach(x => {
-        const t = x.t;
+        const t = x.t, lama = D.drawers.filter(d => d.topicId === t.id && !d.pokok).length; // laci baris Laci Reasoning November (bukan peta)
         h += `<div class="drawer-card mt-8"${t.isActive ? ' style="border-color:#38bdf8;"' : ''}>
           ${t.isActive ? '<div style="font-size:0.68rem;font-weight:700;color:#38bdf8;">📍 SEDANG DIHAFAL DI KINDLE</div>' : ''}
           <div style="font-weight:700;word-break:break-word;">${lxEsc(t.name || '(tiada nama)')}</div>
           <div style="font-size:0.72rem;color:var(--subtext);margin-top:2px;">${lxEsc(pktTeksBab(t.id, x.P))}</div>
+          ${lama ? `<div style="font-size:0.7rem;color:#fbbf24;margin-top:2px;">📦 Bab lama: ${lama} laci baris dari Laci Reasoning November (tidak dipapar dalam peta).</div>` : ''}
           <div style="display:flex;gap:6px;margin-top:8px;">
             <button class="btn btn-sm" data-rp="peta" data-v="${lxEsc(t.id)}" style="flex:2;border-color:#22c55e;">🌳 Peta</button>
             <button class="btn btn-secondary btn-sm" data-rp="nama" data-v="${lxEsc(t.id)}" style="flex:1;">✏️ Nama</button>
@@ -35956,11 +35957,14 @@ mifRefreshKeyStatus();
       return;
     }
     if (a === 'padam') {
-      const t = D.topics.find(x => x.id === id), ada = D.drawers.filter(d => d.topicId === id).length;
-      if (ada) { showToast('Bab ini masih ada ' + ada + ' soalan. Padam soalan dalam peta dahulu.', 3500); return; }
-      if (!confirm('Padam bab "' + ((t && t.name) || '') + '"?')) return;
-      await lxPadamPukal([lxDoc('topics', id, 'reasoning'), doc(db, 'users', currentUser.uid, 'reasoning_bab_sr', id)]);
-      showToast('🗑️ Bab dipadam.');
+      const t = D.topics.find(x => x.id === id), semua = D.drawers.filter(d => d.topicId === id);
+      const peta = semua.filter(d => d.pokok), lama = semua.filter(d => !d.pokok);
+      if (peta.length) { showToast('Bab ini masih ada ' + peta.length + ' soalan dalam peta. Padam soalan dalam peta dahulu.', 3500); return; }
+      if (!confirm('Padam bab "' + ((t && t.name) || '') + '"?' + (lama.length ? '\n\nBab ini ada ' + lama.length + ' laci baris lama dari Laci Reasoning November (bukan peta). Laci lama itu juga dipadam.' : ''))) return;
+      const refs = [lxDoc('topics', id, 'reasoning'), doc(db, 'users', currentUser.uid, 'reasoning_bab_sr', id)];
+      lama.forEach(d => { refs.push(lxDoc('drawer', d.id, 'reasoning')); (d.items || []).forEach(it => { if (it && it.fid) refs.push(lxDoc('sr_queue', String(it.fid), 'reasoning')); }); });
+      await lxPadamPukal(refs);
+      showToast('🗑️ Bab dipadam' + (lama.length ? ' bersama ' + lama.length + ' laci lama.' : '.'));
     }
   }));
   // App dibuka semula terus di page ini → muat data selepas log masuk
