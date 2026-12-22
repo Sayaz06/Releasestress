@@ -13142,7 +13142,7 @@ btnAddLaci.addEventListener("click", async () => {
     // Data (SAMA dengan Kindle):
     //   coach/pentas_asal  { soalan: [...], versi } — soalan asal dalam kod Kindle (diterbitkan oleh Kindle)
     //   coach/pentas_bank  { soalan: [...], tema: [...], buang: { id | 'tema:x': 1 }, tambah } — soalan sendiri / JANA PUKAL
-    //   pentas_karangan/q-{id} { h: { '0', '1' ... (P1) | 'p0', 'p1' ... (P2) }, at, tarikh }
+    //   pentas_karangan/q-{id} { h: { '0', '1' ... (P1) | 'p0', 'p1' ... (P2) }, s: { kunci slot: [{ q, j }] } (22 Dis), at, tarikh }
     // Soalan: { id, tema, part: 1|2, soalan, pilihan: [], terbaik, isi: [{ p: -1 | indeks pilihan, t }] }
     const ls = { asal: [], u: null, kar: {}, tema: '', id: '', ai: '', syor: '', mesej: '', baru: 0, dimuat: false };
     const lsRef = n => doc(db, 'users', currentUser.uid, 'coach', n);
@@ -13169,6 +13169,76 @@ btnAddLaci.addEventListener("click", async () => {
     }
     const lsH = id => { const r = ls.kar['q-' + id]; return (r && r.h && typeof r.h === 'object') ? r.h : {}; };
     const lsKiraH = id => Object.values(lsH(id)).filter(x => String(x || '').trim()).length;
+    // 22 Dis: SOALAN SUSULAN — soalan yang orang tanya selepas setiap isi (podcast / temuduga) + jawapan sendiri.
+    //   pentas_karangan/q-{id}.s = { '0': [{ q, j }], 'p1': [...] } (kunci slot SAMA dengan h). Kindle Pentas tanya selepas SUDAH BACA.
+    const lsS = id => { const r = ls.kar['q-' + id]; return (r && r.s && typeof r.s === 'object') ? r.s : {}; };
+    const lsBersihS = s => {
+      const o = {};
+      Object.keys(s || {}).sort().forEach(k => {
+        const a = (Array.isArray(s[k]) ? s[k] : []).map(p => ({ q: String((p && p.q) || '').trim(), j: String((p && p.j) || '').trim() })).filter(p => p.q || p.j);
+        if (a.length) o[k] = a;
+      });
+      return o;
+    };
+    const lsKiraS = id => Object.values(lsS(id)).reduce((n, a) => n + (Array.isArray(a) ? a.filter(p => p && String(p.q || '').trim()).length : 0), 0);
+    function lsBlokSusulan(k, arr) {
+      const a = Array.isArray(arr) ? arr : [];
+      let h = `<div style="margin-top:8px;border-top:1px dashed var(--border-mid);padding-top:6px;"><div style="font-size:0.75rem;font-weight:bold;color:#fbbf24;">🎙️ Soalan susulan${a.length ? ' (' + a.length + ')' : ''}</div>`;
+      if (!a.length) h += '<div style="font-size:0.72rem;color:var(--subtext);margin-top:2px;">Soalan yang orang mungkin tanya selepas anda cakap isi ini.</div>';
+      a.forEach((p, n) => {
+        h += `<div class="ls-s" data-k="${k}" style="border-left:3px solid #fbbf24;padding-left:6px;margin-top:6px;">` +
+          `<div style="display:flex;gap:6px;align-items:center;"><div style="flex:1;font-size:0.72rem;color:#fbbf24;font-weight:bold;">S${n + 1}</div><button class="btn btn-secondary btn-sm" data-ls="sbuang" data-k="${k}" data-v="${n}" style="padding:2px 8px;">🗑️</button></div>` +
+          `<textarea class="ls-sq" rows="2" placeholder="Soalan susulan (cth: Can you give an example?)" style="${lsGaya}margin-top:4px;">${lxEsc(p.q || '')}</textarea>` +
+          `<textarea class="ls-sj" rows="3" placeholder="Jawapan saya..." style="${lsGaya}margin-top:4px;">${lxEsc(p.j || '')}</textarea></div>`;
+      });
+      return h + `<button class="btn btn-secondary btn-sm mt-8" data-ls="stambah" data-k="${k}" style="width:100%;border-color:#fbbf24;">+ Soalan susulan</button></div>`;
+    }
+    // Kumpul isi page Huraian (huraian + soalan susulan) terus dari kotak teks
+    function lsKumpul() {
+      const box = lwSec('ls-huraian-isi'), h = {}, s = {};
+      if (!box) return { h, s };
+      box.querySelectorAll('textarea.ls-h').forEach(t => { h[t.getAttribute('data-k')] = t.value.replace(/\s+$/, ''); });
+      box.querySelectorAll('.ls-s').forEach(d => {
+        const k = d.getAttribute('data-k'), q = d.querySelector('textarea.ls-sq'), j = d.querySelector('textarea.ls-sj');
+        (s[k] = s[k] || []).push({ q: q ? q.value : '', j: j ? j.value : '' });
+      });
+      return { h, s };
+    }
+    function lsPresetSusulan(s, st) {
+      const hs = (st && st.h) || lsH(s.id), ss = (st && st.s) || lsS(s.id), L = [];
+      lsSlot(s).forEach((x, i) => {
+        L.push('[' + (i + 1) + '] ' + x.tajuk.replace(' ★', ' (terbaik)') + (x.isi.length ? ' — ' + x.isi.join('; ') : ''));
+        L.push('Huraian saya: ' + (String(hs[x.k] || '').trim() || '(belum ditulis)'));
+        const ada = (ss[x.k] || []).map(p => String((p && p.q) || '').trim()).filter(Boolean);
+        if (ada.length) L.push('Soalan susulan yang sudah ada (jangan ulang): ' + ada.join(' / '));
+        L.push('');
+      });
+      return ['TUGAS: Saya berlatih MUET Speaking dan temuduga. Bayangkan host podcast atau penemuduga yang mendengar jawapan saya di bawah.',
+        'Bagi SETIAP nombor, beri 2 soalan susulan yang dia mungkin tanya BERDASARKAN apa yang saya cakap dalam huraian itu (minta sebab, contoh, pendapat, pengalaman atau kesan),',
+        'beserta contoh jawapan pendek (2-3 ayat) yang menyambung huraian saya.', '',
+        'SOALAN (P' + s.part + '): ' + s.soalan, ''].concat(L, [
+        'FORMAT WAJIB (saya tampal terus ke butang Jana Susulan dalam app):',
+        '[1]', 'S: soalan susulan?', 'J: jawapan.', 'S: soalan susulan?', 'J: jawapan.', '[2]', 'S: ...', 'J: ...', '',
+        '- Mulakan setiap kumpulan dengan nombor yang SAMA seperti di atas.',
+        '- Satu soalan satu baris S:, jawapannya satu baris J: terus di bawahnya.', ''
+      ], AIJ_ATURAN).join('\n');
+    }
+    // Jawapan AI → { indeks slot: [{ q, j }] }. Baris [n] mula kumpulan; S: / Q: soalan; J: / A: jawapan; baris lain sambungan.
+    function lsPecahSusulan(teks) {
+      const o = {}; let cur = -1, p = null, f = '';
+      String(teks || '').replace(/\*\*/g, '').split(/\r?\n/).forEach(b => {
+        if (/^\s*`{3}/.test(b)) return;
+        let m = b.match(/^\s*\[(\d+)\]\s*(.*)$/);
+        if (m) { cur = +m[1] - 1; p = null; f = ''; b = m[2]; if (!b.trim()) return; }
+        if (cur < 0) return;
+        m = b.match(/^\s*(?:S|Q|Soalan|Question)\s*\d*\s*[:.)]\s*(.*)$/i);
+        if (m) { p = { q: m[1].trim(), j: '' }; (o[cur] = o[cur] || []).push(p); f = 'q'; return; }
+        m = b.match(/^\s*(?:J|A|Jawapan|Answer)\s*\d*\s*[:.)]\s*(.*)$/i);
+        if (m) { if (!p) { p = { q: '', j: '' }; (o[cur] = o[cur] || []).push(p); } p.j = (p.j ? p.j + ' ' : '') + m[1].trim(); f = 'j'; return; }
+        if (p && f && b.trim()) p[f] += (p[f] ? ' ' : '') + b.trim();
+      });
+      return o;
+    }
     const lsSlot = s => s.part === 1 ? s.isi.map((x, i) => ({ k: String(i), tajuk: 'ISI ' + (i + 1), isi: [x.t] })) : s.pilihan.map((p, i) => ({ k: 'p' + i, tajuk: p + (s.terbaik === p ? ' ★' : ''), isi: s.isi.filter(x => x.p === i).map(x => x.t) }));
     function lsPreset(syor) {
       const B = lsBank(), L = []; let n = 0;
@@ -13281,7 +13351,7 @@ btnAddLaci.addEventListener("click", async () => {
         div.innerHTML = `<div style="display:flex;gap:6px;align-items:center;"><div style="flex:1;"><b>${lxEsc(t)}</b>
           <div style="font-size:0.72rem;color:var(--subtext);margin-top:3px;">${sq.filter(s => s.part === 1).length} P1 · ${sq.filter(s => s.part === 2).length} P2 · ${siap} dah ada huraian</div></div>
           <button class="btn btn-sm">Buka →</button></div>`;
-        div.querySelector('button').addEventListener('click', () => { ls.tema = t; ls.baru = 0; ls.mesej = ''; showSection(lwSec('section-ls-soalan')); lsRenderSoalan(); });
+        div.querySelector('button').addEventListener('click', () => { ls.tema = t; ls.baru = 0; ls.mesej = ''; lsIngatPos(); showSection(lwSec('section-ls-soalan')); lsRenderSoalan(); });
         box.appendChild(div);
       });
     }
@@ -13306,42 +13376,49 @@ btnAddLaci.addEventListener("click", async () => {
         h += `<div class="drawer-card mt-8" data-ls="soalan" data-v="${lxEsc(s.id)}" style="cursor:pointer;">
           <div style="font-size:0.72rem;color:#38bdf8;font-weight:bold;">P${s.part} · ${s.part === 1 ? 'Individual' : 'Group'}${s.tarikh === lsHari() ? ' · BARU' : ''}</div>
           <div style="margin:3px 0;">${lxEsc(s.soalan)}</div>
-          <div style="font-size:0.75rem;color:${n >= slot && slot ? '#34d399' : 'var(--subtext)'};">${n}/${slot} huraian ditulis${n >= slot && slot ? ' ✓' : ''}</div></div>`;
+          <div style="font-size:0.75rem;color:${n >= slot && slot ? '#34d399' : 'var(--subtext)'};">${n}/${slot} huraian ditulis${n >= slot && slot ? ' ✓' : ''}${lsKiraS(s.id) ? ' · 🎙️ ' + lsKiraS(s.id) + ' soalan susulan' : ''}</div></div>`;
       });
       h += '<button class="btn btn-sm btn-secondary mt-8" data-ls="buangtema" style="width:100%;color:#f87171;">🗑️ Buang Topik Ini</button>';
       box.innerHTML = h;
     }
-    function lsRenderHuraian() {
+    function lsRenderHuraian(st) { // st = { h, s } (isi kotak semasa) bila tambah / padam soalan susulan
       const box = lwSec('ls-huraian-isi'); if (!box) return;
       const s = lsBank().S[ls.id];
       if (!s) { box.innerHTML = '<div class="empty-state">Soalan tiada.</div>'; return; }
       lwSec('ls-nama-part').textContent = 'P' + s.part + ' · ' + s.tema;
-      const hs = lsH(s.id);
+      const hs = st ? st.h : lsH(s.id), ss = st ? st.s : lsS(s.id);
       let h = `<div class="drawer-card"><div style="font-size:0.72rem;color:#38bdf8;font-weight:bold;">${s.part === 1 ? 'PART 1 · INDIVIDUAL PRESENTATION' : 'PART 2 · GROUP DISCUSSION'}</div><div style="font-weight:bold;margin-top:4px;">${lxEsc(s.soalan)}</div>` +
         (s.part === 2 ? '<div style="font-size:0.75rem;color:var(--subtext);margin-top:4px;">Pilihan: ' + s.pilihan.map(lxEsc).join(' · ') + (s.terbaik ? ' · terbaik ★ ' + lxEsc(s.terbaik) : '') + '</div>' : '') + '</div>' +
-        '<div style="font-size:0.75rem;color:var(--subtext);margin:8px 0;">App beri isi · anda tulis huraian sendiri (sebab, contoh, kesan). Tak reti? Tanya AI, kemudian tulis semula dengan ayat sendiri. Auto-simpan bila keluar dari kotak.</div>';
+        '<div style="font-size:0.75rem;color:var(--subtext);margin:8px 0;">App beri isi · anda tulis huraian sendiri (sebab, contoh, kesan). Tak reti? Tanya AI, kemudian tulis semula dengan ayat sendiri. Auto-simpan bila keluar dari kotak.</div>' +
+        '<div style="font-size:0.75rem;color:#fbbf24;margin:0 0 8px;">🎙️ Bawah setiap isi: soalan susulan yang orang mungkin tanya selepas anda cakap (podcast / temuduga) + jawapan anda. Kindle Pentas tanya soalan ini selepas SUDAH BACA.</div>';
       lsSlot(s).forEach(x => {
         h += `<div class="drawer-card mt-8"><div style="font-weight:bold;color:#38bdf8;">${lxEsc(x.tajuk)}</div>` +
           x.isi.map(t => `<div style="font-size:0.85rem;margin:2px 0;">→ ${lxEsc(t)}</div>`).join('') +
-          `<textarea class="ls-h" data-k="${x.k}" rows="5" placeholder="Huraian saya..." style="${lsGaya}margin-top:6px;">${lxEsc(hs[x.k] || '')}</textarea></div>`;
+          `<textarea class="ls-h" data-k="${x.k}" rows="5" placeholder="Huraian saya..." style="${lsGaya}margin-top:6px;">${lxEsc(hs[x.k] || '')}</textarea>` +
+          lsBlokSusulan(x.k, ss[x.k]) + `</div>`;
       });
       h += '<div style="display:flex;gap:6px;margin-top:8px;"><button class="btn btn-secondary btn-sm" data-ls="hpreset" style="flex:1;">📋 Salin Preset AI</button><button class="btn btn-secondary btn-sm" data-ls="hjana" style="flex:1;">📥 Jana Jawapan</button></div>' +
         '<div id="ls-hj-kotak" style="display:none;margin-top:8px;"><div style="font-size:0.78rem;color:var(--subtext);margin-bottom:4px;">Malas fikir? Salin Preset AI → tampal ke AI → salin jawapan → tampal di sini → Masukkan. Kemudian semak &amp; baiki sendiri.</div>' +
         '<textarea id="ls-hj-ta" rows="6" placeholder="[1] huraian...&#10;[2] huraian..." style="' + lsGaya + '"></textarea><button class="btn btn-sm mt-8" data-ls="hmasuk" style="width:100%;background:#38bdf8;color:#000;">✅ Masukkan &amp; Simpan</button></div>';
+      h += '<div style="display:flex;gap:6px;margin-top:8px;"><button class="btn btn-secondary btn-sm" data-ls="spreset" style="flex:1;border-color:#fbbf24;">📋 Preset Soalan Susulan</button><button class="btn btn-secondary btn-sm" data-ls="sjana" style="flex:1;border-color:#fbbf24;">📥 Jana Susulan</button></div>' +
+        '<div id="ls-sj-kotak" style="display:none;margin-top:8px;"><div style="font-size:0.78rem;color:var(--subtext);margin-bottom:4px;">Salin Preset → tampal ke AI → salin jawapan → tampal di sini → Masukkan. AI beri 2 soalan susulan setiap isi berdasarkan huraian anda. Kemudian semak &amp; tulis semula jawapan dengan ayat sendiri.</div>' +
+        '<textarea id="ls-sj-ta" rows="6" placeholder="[1]&#10;S: soalan susulan?&#10;J: jawapan.&#10;[2]&#10;S: ...&#10;J: ..." style="' + lsGaya + '"></textarea><button class="btn btn-sm mt-8" data-ls="smasuk" style="width:100%;background:#fbbf24;color:#000;">✅ Masukkan &amp; Simpan</button></div>';
       h += '<button class="btn btn-sm mt-8" data-ls="simpanhuraian" style="width:100%;background:#38bdf8;color:#000;">💾 Simpan Huraian</button>' +
         '<button class="btn btn-sm btn-secondary mt-8" data-ls="buangsoalan" style="width:100%;color:#f87171;">🗑️ Buang Soalan Ini</button>';
       box.innerHTML = h;
     }
     async function lsSimpanHuraian(senyap) {
+      if (!ls.dimuat || !ls.u) return; // 22 Dis: page dibuka semula sebelum data dimuat, tiada apa untuk disimpan
       const s = lsBank().S[ls.id]; if (!s) return;
-      const hs = {}; let n = 0;
-      lwSec('ls-huraian-isi').querySelectorAll('textarea.ls-h').forEach(t => { const x = t.value.replace(/\s+$/, ''); hs[t.getAttribute('data-k')] = x; if (x) n++; });
+      const st = lsKumpul(), hs = st.h, ss = lsBersihS(st.s);
+      const n = Object.values(hs).filter(x => x).length;
       const lama = lsH(s.id);
-      if (Object.keys(hs).every(k => (lama[k] || '') === hs[k])) { if (senyap !== true) showToast('✅ Huraian sudah disimpan.'); return; }
-      const rek = { h: hs, at: Date.now(), tarikh: lsHari() };
+      if (Object.keys(hs).every(k => (lama[k] || '') === hs[k]) && JSON.stringify(lsBersihS(lsS(s.id))) === JSON.stringify(ss)) { if (senyap !== true) showToast('✅ Huraian sudah disimpan.'); return; }
+      const rek = { h: hs, s: ss, at: Date.now(), tarikh: lsHari() };
       await setDoc(lsKarRef(s.id), rek);
       ls.kar['q-' + s.id] = rek;
-      if (senyap !== true) showToast('✅ Huraian disimpan (' + n + ' isi).');
+      const m = lsKiraS(s.id);
+      if (senyap !== true) showToast('✅ Huraian disimpan (' + n + ' isi' + (m ? ', ' + m + ' soalan susulan' : '') + ').');
     }
     async function lsMula() {
       if (!currentUser) { showToast('Sila log masuk dahulu.'); return; }
@@ -13351,11 +13428,26 @@ btnAddLaci.addEventListener("click", async () => {
       await lsMuat();
       lsRenderTema();
     }
+    // 22 Dis: app dibuka semula (cth selepas kemas kini) terus di page Laci Speaking → muat data dahulu, kembali ke topik / soalan yang sama
+    const LS_POS = 'istigfarLsPos';
+    function lsIngatPos() { try { localStorage.setItem(LS_POS, JSON.stringify({ tema: ls.tema, id: ls.id })); } catch (e) {} }
+    async function lsPulih(secId) {
+      let p = {};
+      try { p = JSON.parse(localStorage.getItem(LS_POS) || '{}') || {}; } catch (e) {}
+      await lsMula();
+      if (!ls.dimuat) return;
+      const B = lsBank();
+      if (secId === 'section-ls-tema' || !p.tema || B.T.indexOf(p.tema) < 0) return;
+      ls.tema = p.tema;
+      if (secId === 'section-ls-huraian' && p.id && B.S[p.id]) { ls.id = p.id; showSection(lwSec('section-ls-huraian')); lsRenderHuraian(); return; }
+      showSection(lwSec('section-ls-soalan')); lsRenderSoalan();
+    }
+    { let n = 0; const tm = setInterval(() => { n++; if (currentUser) { clearInterval(tm); const s = document.querySelector('.section.active'); if (s && /^section-ls-(tema|soalan|huraian)$/.test(s.id) && !ls.dimuat) lsPulih(s.id).catch(e => showToast('❌ ' + (e && e.message ? e.message : e), 3000)); } else if (n > 60) clearInterval(tm); }, 500); }
     lwSec('btn-go-speaking')?.addEventListener('click', lxCuba(lsMula));
     lwSec('btn-ls-back-tema')?.addEventListener('click', () => showSection(sectionTasbih));
-    lwSec('btn-ls-back-soalan')?.addEventListener('click', () => { ls.mesej = ''; showSection(lwSec('section-ls-tema')); lsRenderTema(); });
-    lwSec('btn-ls-back-huraian')?.addEventListener('click', lxCuba(async () => { await lsSimpanHuraian(true); showSection(lwSec('section-ls-soalan')); lsRenderSoalan(); }));
-    lwSec('section-ls-huraian')?.addEventListener('focusout', e => { if (e.target && e.target.classList && e.target.classList.contains('ls-h')) lsSimpanHuraian(true).catch(er => showToast('❌ ' + (er.message || er), 3000)); });
+    lwSec('btn-ls-back-soalan')?.addEventListener('click', lxCuba(async () => { ls.mesej = ''; if (!ls.dimuat) { await lsMula(); return; } showSection(lwSec('section-ls-tema')); lsRenderTema(); }));
+    lwSec('btn-ls-back-huraian')?.addEventListener('click', lxCuba(async () => { if (!ls.dimuat) { await lsPulih('section-ls-soalan'); return; } await lsSimpanHuraian(true); showSection(lwSec('section-ls-soalan')); lsRenderSoalan(); }));
+    lwSec('section-ls-huraian')?.addEventListener('focusout', e => { if (e.target && e.target.matches && e.target.matches('textarea.ls-h, textarea.ls-sq, textarea.ls-sj')) lsSimpanHuraian(true).catch(er => showToast('❌ ' + (er.message || er), 3000)); });
     ['section-ls-tema', 'section-ls-soalan', 'section-ls-huraian'].forEach(id => lwSec(id)?.addEventListener('click', lxCuba(async e => {
       const t = e.target.closest('[data-ls]'); if (!t) return;
       const a = t.getAttribute('data-ls'), v = t.getAttribute('data-v');
@@ -13419,13 +13511,59 @@ btnAddLaci.addEventListener("click", async () => {
           const hp = lsPecahSlot(p.t), lama = lsH(s.id), hs = { ...lama }; let ubah = 0;
           lsSlot(s).forEach((sl, i) => { if (hp[i] && !String(lama[sl.k] || '').trim()) { hs[sl.k] = hp[i]; ubah++; } });
           if (!ubah) continue;
-          const rek = { h: hs, at: Date.now(), tarikh: lsHari() };
+          const rek = { h: hs, s: lsBersihS(lsS(s.id)), at: Date.now(), tarikh: lsHari() }; // 22 Dis: soalan susulan kekal
           await setDoc(lsKarRef(s.id), rek); ls.kar['q-' + s.id] = rek; n++;
         }
         showToast('✅ Jana Pukal: ' + n + ' soalan diisi huraian' + (x ? ' · ' + x + ' tak padan' : '') + '. Huraian sedia ada tak diganti. Semak setiap satu.', 4500);
         lsRenderSoalan(); return;
       }
-      if (a === 'soalan') { ls.id = v; showSection(lwSec('section-ls-huraian')); lsRenderHuraian(); return; }
+      // 22 Dis: SOALAN SUSULAN — tambah / padam / preset AI / Jana Susulan
+      if (a === 'stambah') {
+        const st = lsKumpul(), k = t.getAttribute('data-k');
+        (st.s[k] = st.s[k] || []).push({ q: '', j: '' });
+        lsRenderHuraian(st);
+        const baru = lwSec('ls-huraian-isi').querySelectorAll('.ls-s[data-k="' + k + '"] textarea.ls-sq');
+        if (baru.length) baru[baru.length - 1].focus();
+        return;
+      }
+      if (a === 'sbuang') {
+        const st = lsKumpul(), k = t.getAttribute('data-k'), n = +v, p = (st.s[k] || [])[n];
+        if (!p) return;
+        if ((p.q.trim() || p.j.trim()) && !confirm('Padam soalan susulan ini?')) return;
+        st.s[k].splice(n, 1);
+        lsRenderHuraian(st);
+        await lsSimpanHuraian(true);
+        return;
+      }
+      if (a === 'spreset') {
+        const s1 = lsBank().S[ls.id]; if (!s1) { showToast('Soalan tiada.'); return; }
+        const teks = lsPresetSusulan(s1, lsKumpul());
+        try { await navigator.clipboard.writeText(teks); showToast('📋 Preset disalin. Tampal ke AI → salin jawapan → Jana Susulan.', 3500); }
+        catch (er) { lwSec('ls-sj-kotak').style.display = ''; lwSec('ls-sj-ta').value = teks; autoTinggi(lwSec('ls-sj-ta')); showToast('Telefon sekat salin — salin teks preset dalam kotak.', 3500); }
+        return;
+      }
+      if (a === 'sjana') { const k = lwSec('ls-sj-kotak'); k.style.display = k.style.display === 'none' ? '' : 'none'; autoTinggi(lwSec('ls-sj-ta')); return; }
+      if (a === 'smasuk') {
+        const s1 = lsBank().S[ls.id]; if (!s1) return;
+        const sp = lsPecahSusulan(lwSec('ls-sj-ta').value), sl = lsSlot(s1), st = lsKumpul();
+        let n = 0, ulang = 0;
+        Object.keys(sp).forEach(i => {
+          const x = sl[+i]; if (!x) return;
+          const ada = new Set((st.s[x.k] || []).map(p => p.q.trim().toLowerCase()));
+          sp[i].forEach(p => {
+            if (!p.q) return;
+            if (ada.has(p.q.toLowerCase())) { ulang++; return; }
+            ada.add(p.q.toLowerCase());
+            (st.s[x.k] = st.s[x.k] || []).push({ q: p.q, j: p.j || '' }); n++;
+          });
+        });
+        if (!n) { showToast(ulang ? 'Semua soalan susulan itu sudah ada.' : 'Tiada [1] S: ... J: ... dijumpai dalam jawapan AI.', 3500); return; }
+        lsRenderHuraian(st);
+        await lsSimpanHuraian(true);
+        showToast('✅ ' + n + ' soalan susulan dimasukkan' + (ulang ? ' (' + ulang + ' sudah ada)' : '') + '. Semak & tulis semula jawapan dengan ayat sendiri.', 4500);
+        return;
+      }
+      if (a === 'soalan') { ls.id = v; lsIngatPos(); showSection(lwSec('section-ls-huraian')); lsRenderHuraian(); return; }
       if (a === 'buangtema') {
         if (!confirm('Buang topik "' + ls.tema + '" beserta semua soalannya dari senarai? (Huraian yang sudah ditulis tidak dipadam.)')) return;
         ls.u.buang['tema:' + ls.tema] = 1; await lsSimpanU();
@@ -13440,7 +13578,7 @@ btnAddLaci.addEventListener("click", async () => {
     })));
 
     // ══════════ 24 Nov: KOTAK TEKS LACI MELEBAR SENDIRI — soalan / karangan / huraian panjang nampak penuh tanpa scroll dalam kotak ══════════
-    const AUTO_TA = 'textarea.lw-soalan, #lw-karangan, textarea.ls-h, #ls-sq, #ls-si, #lw-aij-ta, #ls-hj-ta, #lw-jwp-ta, #ls-jwp-ta';
+    const AUTO_TA = 'textarea.lw-soalan, #lw-karangan, textarea.ls-h, #ls-sq, #ls-si, #lw-aij-ta, #ls-hj-ta, #lw-jwp-ta, #ls-jwp-ta, textarea.ls-sq, textarea.ls-sj, #ls-sj-ta';
     function autoTinggi(ta) { if (!ta || !ta.offsetParent) return; ta.style.overflow = 'hidden'; ta.style.resize = 'none'; ta.style.height = 'auto'; ta.style.height = (ta.scrollHeight + 2) + 'px'; }
     const autoTinggiSemua = () => document.querySelectorAll(AUTO_TA).forEach(autoTinggi);
     document.addEventListener('input', e => { if (e.target && e.target.matches && e.target.matches(AUTO_TA)) autoTinggi(e.target); });
