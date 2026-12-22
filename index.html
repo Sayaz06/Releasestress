@@ -455,6 +455,10 @@
       transition: width 0.1s ease;
     }
 
+    /* 22 Dis: page Laci tanpa senarai .list boleh discroll bila isinya panjang (dahulu tersekat dalam .card) */
+    #section-lw-karangan.active, #section-ls-soalan.active, #section-ls-huraian.active, #section-lr.active, #section-dre.active, #section-rp-bab.active { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    #section-lw-karangan > *, #section-ls-soalan > *, #section-ls-huraian > *, #section-lr > *, #section-dre > *, #section-rp-bab > * { flex-shrink: 0; }
+
     .list { 
       margin-top: 10px; 
       border-radius: 14px; 
@@ -2904,6 +2908,18 @@ They immortalized the hero in a statue.
         </div>
         <button id="btn-lx-add-laci" class="btn btn-sm mt-8" style="width:100%;">Tambah Laci</button>
         <div class="list mt-8" id="lx-drawer-list" style="padding:10px;"></div>
+      </section>
+
+      <!-- ══ 🧠 LACI REASONING = PETA (22 Dis): senarai bab → peta soalan temuduga (enjin Laci Fakta Pokok, koleksi reasoning_) ══ -->
+      <section id="section-rp-bab" class="section section-lw">
+        <div class="topbar">
+          <button id="btn-rp-back" class="btn btn-secondary btn-sm">← Tasbih</button>
+          <div style="text-align:right;">
+            <div class="topbar-title">Bab Reasoning</div>
+            <div class="topbar-sub" style="color:#a78bfa;font-weight:bold;">🧠 Laci Reasoning</div>
+          </div>
+        </div>
+        <div class="list" id="rp-isi" style="padding:10px;margin-top:6px;border:none;background:transparent;"></div>
       </section>
 
       <!-- ══ ✍️ LACI WRITING (17 Nov) — topik → soalan → karangan (English sahaja). Kindle: LATIHAN WRITING baca ikut SR · PELABUHAN WRITING pecah ayat ══ -->
@@ -12188,6 +12204,7 @@ btnAddLaci.addEventListener("click", async () => {
       lx.unsub[j] = peta.map(([koleksi, kunci, secId, lukis]) => onSnapshot(lxCol(koleksi, j), snap => {
         lx.data[j][kunci] = kunci === 'srIds' ? new Set(snap.docs.map(d => d.id)) : snap.docs.map(d => ({ id: d.id, ...d.data() }));
         if (kunci === 'drawers') lxIdSemak(j, !!(snap.metadata && snap.metadata.fromCache)); // 📒 ID baris kekal
+        if (j === 'reasoning') rpSegar(); // 22 Dis: peta + senarai bab Reasoning
         const sec = lxSec(secId);
         if (lx.jenis !== j || !sec || !sec.classList.contains('active')) return;
         if (lxSedangTaip(sec)) { lx.tangguh[secId] = lukis; return; }
@@ -12581,7 +12598,7 @@ btnAddLaci.addEventListener("click", async () => {
 
     // ── Butang & navigasi ──
     // 17 Nov: Laci Reasoning / Presenting kini cara WRITING (topik → soalan → karangan) — lihat lwMula
-    lxSec('btn-go-reasoning')?.addEventListener('click', () => lwMula('reasoning'));
+    lxSec('btn-go-reasoning')?.addEventListener('click', () => rpMula()); // 22 Dis: Reasoning = PETA (ganti karangan)
     lxSec('btn-go-presenting')?.addEventListener('click', () => lwMula('presenting'));
     lxSec('btn-lx-back-sem')?.addEventListener('click', () => showSection(sectionTasbih));
     lxSec('btn-lx-back-subjects')?.addEventListener('click', () => { showSection(lxSec('section-lx-sem')); lxRenderSem(); });
@@ -34732,13 +34749,22 @@ mifRefreshKeyStatus();
   //   SR bab: users/{uid}/fakta_bab_sr/{topicId} { lengkapAt, fasaSemasa, nextDueAt, sejarahFasa } (ditulis oleh Kindle)
   //   SR bab bermula semula dari Fasa 1 setiap kali bab lengkap semula (lengkapAt berubah).
   //   Warna: merah belum mula, kuning separuh siap, hijau siap dihafal.
-  let pktSR = {};
-  const pkt = { topikId: null, faktaId: null, menuId: null, tx: 0, ty: 0, s: 1, pusatUntuk: null, perluLukis: false, fokusIsiBaru: false, jana: null };
+  let pktSR = {}, pktSRR = {}; // pktSRR = SR bab Reasoning (reasoning_bab_sr), 22 Dis
+  const pkt = { topikId: null, faktaId: null, menuId: null, tx: 0, ty: 0, s: 1, pusatUntuk: null, perluLukis: false, fokusIsiBaru: false, jana: null, j: 'fakta' };
   const pktEsc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const pktEl = id => document.getElementById(id);
-  const pktLaci = id => allDrawers.find(d => d.id === id);
-  const pktTopik = id => allTopics.find(t => t.id === id);
-  const pktFaktaBab = tid => allDrawers.filter(d => d.pokok && d.topicId === tid);
+  // 22 Dis: PETA REASONING guna enjin yang SAMA. pkt.j = 'fakta' (topics, drawer, fakta_bab_sr) /
+  //   'reasoning' (reasoning_topics, reasoning_drawer, reasoning_bab_sr, kaunter ID settings/reasoning_IdBuku)
+  const pktR = () => pkt.j === 'reasoning';
+  const pktKolJ = (j, n) => j === 'reasoning' ? 'reasoning_' + n : n;
+  const pktKol = n => pktKolJ(pkt.j, n);
+  const pktSemuaLaci = () => pktR() ? ((lx.data.reasoning && lx.data.reasoning.drawers) || []) : allDrawers;
+  const pktSemuaTopik = () => pktR() ? ((lx.data.reasoning && lx.data.reasoning.topics) || []) : allTopics;
+  const pktSRj = () => pktR() ? pktSRR : pktSR;
+  const pktKata = s => pktR() ? String(s).replace(/Fakta/g, 'Soalan').replace(/fakta/g, 'soalan') : s; // teks sistem sahaja
+  const pktLaci = id => pktSemuaLaci().find(d => d.id === id);
+  const pktTopik = id => pktSemuaTopik().find(t => t.id === id);
+  const pktFaktaBab = tid => pktSemuaLaci().filter(d => d.pokok && d.topicId === tid);
   const pktIsi = d => (Array.isArray(d && d.items) ? d.items : []).filter(it => it && String(it.ayat || '').trim());
   const pktNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
   const pktTarikh = ms => { try { return new Date(ms).toLocaleString('ms-MY', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
@@ -34821,7 +34847,7 @@ mifRefreshKeyStatus();
   // Rekod SR yang lengkapAt-nya lain (bab pernah tidak lengkap) dianggap baharu, mula dari Fasa 1.
   function pktInfoSR(tid, P) {
     if (!P.lengkap) return null;
-    const sr = pktSR[tid];
+    const sr = pktSRj()[tid];
     const sama = !!(sr && sr.lengkapAt === P.lengkapAt);
     const fasa = sama ? (sr.fasaSemasa || 0) : 0;
     const due = (sama && sr.nextDueAt) ? sr.nextDueAt : P.lengkapAt + SR_INTERVALS[0];
@@ -34833,10 +34859,10 @@ mifRefreshKeyStatus();
       : `SR kali ke-${info.fasa + 1} pada ${pktTarikh(info.due)}.`;
   }
   function pktTeksBab(tid, P) {
-    if (!P.berisi.length) return 'Bab ini belum ada fakta yang berisi.';
-    const asas = `${P.hijau.length} daripada ${P.berisi.length} fakta siap dihafal.`;
-    if (!P.lengkap) return asas + ' SR bab bermula bila semua fakta hijau.';
-    return 'Semua fakta siap dihafal. ' + pktTeksSR(pktInfoSR(tid, P));
+    if (!P.berisi.length) return pktKata('Bab ini belum ada fakta yang berisi.');
+    const asas = pktKata(`${P.hijau.length} daripada ${P.berisi.length} fakta siap dihafal.`);
+    if (!P.lengkap) return asas + pktKata(' SR bab bermula bila semua fakta hijau.');
+    return pktKata('Semua fakta siap dihafal. ') + pktTeksSR(pktInfoSR(tid, P));
   }
   function pktTeksStatus(d, s) {
     if (s === 'hijau') return 'Siap dihafal';
@@ -34853,13 +34879,16 @@ mifRefreshKeyStatus();
 
   function pktTandaBab(tid) {
     const t = pktTopik(tid);
-    if (t && !t.modPokok) updateDoc(doc(db, 'users', currentUser.uid, 'topics', tid), { modPokok: true }).catch(() => {});
+    if (t && !t.modPokok) updateDoc(doc(db, 'users', currentUser.uid, pktKol('topics'), tid), { modPokok: true }).catch(() => {});
   }
 
   // ── BUKA / TUTUP PETA ──
-  function pktBukaPeta(tid) {
+  function pktBukaPeta(tid, j) { // j = 'reasoning' dari Laci Reasoning; lain-lain = Laci Fakta
     if (!currentUser || !tid) return;
-    if (pkt.topikId !== tid) { pkt.topikId = tid; pkt.pusatUntuk = null; }
+    j = j === 'reasoning' ? 'reasoning' : 'fakta';
+    if (pkt.topikId !== tid || pkt.j !== j) { pkt.topikId = tid; pkt.pusatUntuk = null; }
+    pkt.j = j;
+    const bt = pktEl('pkt-btn-tambah'); if (bt) bt.textContent = j === 'reasoning' ? '+ Soalan' : '+ Fakta';
     try { toastNotification.style.zIndex = '100050'; } catch (e) {}
     pktEl('pkt-peta-modal').style.display = 'flex';
     pktLukisPeta();
@@ -34881,7 +34910,7 @@ mifRefreshKeyStatus();
     const t = pktTopik(tid);
     if (!t) { pktTutupPeta(); return; }
     const P = pktPokok(tid);
-    pktEl('pkt-tajuk').textContent = 'Peta Bab: ' + (t.name || '(tiada nama)');
+    pktEl('pkt-tajuk').textContent = (pktR() ? '🧠 Peta Reasoning: ' : 'Peta Bab: ') + (t.name || '(tiada nama)');
     pktEl('pkt-status-bab').textContent = pktTeksBab(tid, P);
     pktEl('pkt-kosong').style.display = P.semua.length ? 'none' : 'block';
     const lapisNod = pktEl('pkt-nod');
@@ -34891,7 +34920,7 @@ mifRefreshKeyStatus();
     // 1. Cipta semua nod dahulu supaya tinggi sebenar boleh diukur
     let html = `<div class="pkt-nod pkt-akar" data-id="">
       <div class="pkt-nama">${pktEsc(t.name || '(tiada nama)')}</div>
-      <div class="pkt-baris" style="text-align:center;">${pktEsc(P.berisi.length ? `${P.hijau.length} daripada ${P.berisi.length} fakta siap` : 'Tekan untuk tambah fakta')}</div>
+      <div class="pkt-baris" style="text-align:center;">${pktEsc(pktKata(P.berisi.length ? `${P.hijau.length} daripada ${P.berisi.length} fakta siap` : 'Tekan untuk tambah fakta'))}</div>
       ${P.lengkap ? `<div class="pkt-baris" style="text-align:center;color:#86efac;">${pktEsc(pktTeksSR(pktInfoSR(tid, P)))}</div>` : ''}
     </div>`;
     P.urutan.forEach(d => {
@@ -35164,7 +35193,7 @@ mifRefreshKeyStatus();
       else if (aksi === 'nama-bab') {
         const t = pktTopik(tid);
         const n = prompt('Nama bab:', (t && t.name) || '');
-        if (n !== null && n.trim()) await updateDoc(doc(db, 'users', currentUser.uid, 'topics', tid), { name: n.trim() });
+        if (n !== null && n.trim()) await updateDoc(doc(db, 'users', currentUser.uid, pktKol('topics'), tid), { name: n.trim() });
       }
       else if (aksi === 'format-bab') { pktTutupMenu(); pktBukaFormat(tid, null); }
       else if (aksi === 'buka') { pktTutupMenu(); pktBukaFakta(id); }
@@ -35173,7 +35202,7 @@ mifRefreshKeyStatus();
       else if (aksi === 'nama') {
         const d = pktLaci(id);
         const n = prompt('Nama fakta:', (d && d.title) || '');
-        if (n !== null && n.trim()) await updateDoc(doc(db, 'users', currentUser.uid, 'drawer', id), { title: n.trim() });
+        if (n !== null && n.trim()) await updateDoc(doc(db, 'users', currentUser.uid, pktKol('drawer'), id), { title: n.trim() });
       }
       else if (aksi === 'naik' || aksi === 'turun') await pktAlih(id, aksi === 'naik' ? -1 : 1);
       else if (aksi === 'padam') { await pktPadam(id); }
@@ -35188,7 +35217,7 @@ mifRefreshKeyStatus();
     const n = prompt(parentId ? 'Nama cabang anak:' : 'Nama fakta baharu:', '');
     if (n === null || !n.trim()) return null;
     const now = Date.now();
-    const r = await addDoc(collection(db, 'users', currentUser.uid, 'drawer'), {
+    const r = await addDoc(collection(db, 'users', currentUser.uid, pktKol('drawer')), {
       title: n.trim(), items: [], notes: '', repeatCount: 0, topicId: tid, createdAt: now,
       pokok: true, parentId: parentId || null, parentIsiFid: parentIsiFid ?? null, susunan: now
     });
@@ -35206,7 +35235,7 @@ mifRefreshKeyStatus();
     [adik[i], adik[j]] = [adik[j], adik[i]];
     const asas = Date.now();
     const batch = writeBatch(db);
-    adik.forEach((x, k) => batch.update(doc(db, 'users', currentUser.uid, 'drawer', x.id), { susunan: asas + k }));
+    adik.forEach((x, k) => batch.update(doc(db, 'users', currentUser.uid, pktKol('drawer'), x.id), { susunan: asas + k }));
     await batch.commit();
   }
   async function pktPadam(id) {
@@ -35220,10 +35249,11 @@ mifRefreshKeyStatus();
     if (!confirm(`Padam fakta "${d.title || '(tiada nama)'}"?` + (n ? `\n\n${n} cabang anak di bawahnya juga akan dipadam.` : '') + '\n\nData akan disimpan dalam Tong Sampah 30 hari.')) return;
     pktTutupMenu();
     if (pkt.faktaId && sub.some(x => x.id === pkt.faktaId)) pktTutupFakta();
-    for (const x of sub) await hantarKeTrashUniversal('drawer', x.id, x, x.title || 'Fakta');
+    const J = pkt.j; // 22 Dis: koleksi ditetapkan sebelum await (Fakta / Reasoning)
+    for (const x of sub) await hantarKeTrashUniversal(pktKolJ(J, 'drawer'), x.id, x, x.title || 'Fakta');
     for (let i = 0; i < sub.length; i += 400) {
       const batch = writeBatch(db);
-      sub.slice(i, i + 400).forEach(x => batch.delete(doc(db, 'users', currentUser.uid, 'drawer', x.id)));
+      sub.slice(i, i + 400).forEach(x => batch.delete(doc(db, 'users', currentUser.uid, pktKolJ(J, 'drawer'), x.id)));
       await batch.commit();
     }
     showToast('🗑️ Disimpan dalam Tong Sampah 30 hari.');
@@ -35247,14 +35277,15 @@ mifRefreshKeyStatus();
     const reset = { lastIndex: 0, lastDrawerId: null, lastItemIndex: null, phoneFaktaPos: null, kindleFid: null };
     const batch = writeBatch(db);
     const dahTutup = new Set();
-    const aktifSnap = await getDocs(query(collection(db, 'users', currentUser.uid, 'topics'), where('isActive', '==', true)));
+    const J = pkt.j, semuaT = pktSemuaTopik(); // 22 Dis: Reasoning hanya tutup bab Reasoning lain (Laci Fakta tidak terjejas)
+    const aktifSnap = await getDocs(query(collection(db, 'users', currentUser.uid, pktKolJ(J, 'topics')), where('isActive', '==', true)));
     aktifSnap.forEach(x => { if (x.id !== tid) { batch.update(x.ref, { isActive: false, ...reset }); dahTutup.add(x.id); } });
-    allTopics.filter(t => t.isActive && t.id !== tid && !dahTutup.has(t.id))
-      .forEach(t => batch.update(doc(db, 'users', currentUser.uid, 'topics', t.id), { isActive: false, ...reset }));
+    semuaT.filter(t => t.isActive && t.id !== tid && !dahTutup.has(t.id))
+      .forEach(t => batch.update(doc(db, 'users', currentUser.uid, pktKolJ(J, 'topics'), t.id), { isActive: false, ...reset }));
     const now = Date.now();
-    batch.update(doc(db, 'users', currentUser.uid, 'topics', tid), { isActive: true, aktifAt: now, ...reset, modPokok: true, pokokFaktaId: sasaran.id, pokokMulaAt: now });
+    batch.update(doc(db, 'users', currentUser.uid, pktKolJ(J, 'topics'), tid), { isActive: true, aktifAt: now, ...reset, modPokok: true, pokokFaktaId: sasaran.id, pokokMulaAt: now });
     await batch.commit();
-    showToast('▶ "' + (sasaran.title || 'Fakta') + '" dihantar ke Kindle. Buka Laci Fakta di Kindle untuk mula menghafal.', 5000);
+    showToast('▶ "' + (sasaran.title || 'Fakta') + '" dihantar ke Kindle. ' + (J === 'reasoning' ? 'Buka bangunan REASONING (tab MUET) di Kindle untuk mula menghafal.' : 'Buka Laci Fakta di Kindle untuk mula menghafal.'), 5000);
   }
 
   // ── PAGE FAKTA ──
@@ -35382,7 +35413,7 @@ mifRefreshKeyStatus();
     const items = (Array.isArray(d.items) ? d.items : []).map(x => ({ ...x }));
     if (ubah(items) === false) return Promise.resolve();
     d.items = items;
-    return updateDoc(doc(db, 'users', currentUser.uid, 'drawer', id), { items })
+    return updateDoc(doc(db, 'users', currentUser.uid, pktKol('drawer'), id), { items })
       .catch(err => showToast('❌ Gagal simpan: ' + (err && err.message ? err.message : err), 4000));
   }
   // Cari isi ikut ID (fid) dahulu, kemudian ikut kedudukan — selamat walaupun senarai berubah
@@ -35407,9 +35438,9 @@ mifRefreshKeyStatus();
         });
       } else if (el.classList.contains('pkt-sj')) {
         const d = pktLaci(id);
-        if (d && (d[el.dataset.medan] || '') !== el.value) await updateDoc(doc(db, 'users', currentUser.uid, 'drawer', id), { [el.dataset.medan]: el.value });
+        if (d && (d[el.dataset.medan] || '') !== el.value) await updateDoc(doc(db, 'users', currentUser.uid, pktKol('drawer'), id), { [el.dataset.medan]: el.value });
       } else if (el.classList.contains('pkt-sambung')) {
-        await updateDoc(doc(db, 'users', currentUser.uid, 'drawer', el.dataset.anak), { parentIsiFid: el.value === '' ? null : Number(el.value) });
+        await updateDoc(doc(db, 'users', currentUser.uid, pktKol('drawer'), el.dataset.anak), { parentIsiFid: el.value === '' ? null : Number(el.value) });
         showToast('Sambungan cabang anak dikemas kini.', 2000);
       }
     } catch (err) {
@@ -35462,7 +35493,7 @@ mifRefreshKeyStatus();
         pktSimpanItems(id, xs => { const j = pktCariIsi(xs, kad.dataset.fid, parseInt(kad.dataset.idx, 10)); if (j < 0) return false; xs.splice(j, 1); });
         if (ank.length) {
           const batch = writeBatch(db);
-          ank.forEach(k => batch.update(doc(db, 'users', currentUser.uid, 'drawer', k.id), { parentIsiFid: null }));
+          ank.forEach(k => batch.update(doc(db, 'users', currentUser.uid, pktKol('drawer'), k.id), { parentIsiFid: null }));
           batch.commit().catch(err => showToast('❌ ' + err.message, 4000));
         }
       } else if (a === 'anak') {
@@ -35665,6 +35696,9 @@ mifRefreshKeyStatus();
     if (!h.nod.length) { showToast('⚠️ Tiada fakta dijumpai. Setiap fakta mesti bermula dengan tanda #.', 3500); return; }
     const btn = pktEl('pkt-jana-simpan');
     btn.disabled = true;
+    const J = pkt.j; // 22 Dis: Reasoning guna kaunter ID dan koleksi reasoning_ sendiri
+    const kaunter = () => J === 'reasoning' ? lxIdKaunter('reasoning') : _fidKaunterRef();
+    const bukuRef = fid => J === 'reasoning' ? lxIdLog('reasoning', fid) : _fidBukuRef(fid);
     try {
       showToast('⏳ Menjana ' + h.nod.length + ' fakta...', 0);
       const jumIsi = h.nod.reduce((s, n) => s + n.isi.length, 0);
@@ -35672,14 +35706,14 @@ mifRefreshKeyStatus();
       let mula = 1;
       if (jumIsi) {
         await runTransaction(db, async tx => {
-          const k = await tx.get(_fidKaunterRef());
+          const k = await tx.get(kaunter());
           mula = (k.exists() && k.data().seterusnya) || 1;
-          tx.set(_fidKaunterRef(), { seterusnya: mula + jumIsi, updatedAt: Date.now() }, { merge: true });
+          tx.set(kaunter(), { seterusnya: mula + jumIsi, updatedAt: Date.now() }, { merge: true });
         });
       }
       let f = mula;
       const now = Date.now();
-      const col = collection(db, 'users', currentUser.uid, 'drawer');
+      const col = collection(db, 'users', currentUser.uid, pktKolJ(J, 'drawer'));
       const refs = h.nod.map(() => doc(col));
       h.nod.forEach(n => { n.items = n.isi.map(a => ({ fid: f++, ayat: a, imageUrl: '' })); });
       const ops = [];
@@ -35693,12 +35727,12 @@ mifRefreshKeyStatus();
         if (n.soalan) data.soalan = n.soalan;
         if (n.jawapan) data.jawapan = n.jawapan;
         ops.push(b => b.set(refs[i], data));
-        n.items.forEach(it => ops.push(b => b.set(_fidBukuRef(it.fid), {
+        n.items.forEach(it => ops.push(b => b.set(bukuRef(it.fid), {
           fid: it.fid, status: 'aktif', drawerId: refs[i].id, topicId: tid, slide: n.nama, ayat: _fidRingkas(it.ayat), dibuatAt: now
         })));
       });
       const t = pktTopik(tid);
-      ops.push(b => b.update(doc(db, 'users', currentUser.uid, 'topics', tid), (!t || !t.name) && h.babNama ? { modPokok: true, name: h.babNama } : { modPokok: true }));
+      ops.push(b => b.update(doc(db, 'users', currentUser.uid, pktKolJ(J, 'topics'), tid), (!t || !t.name) && h.babNama ? { modPokok: true, name: h.babNama } : { modPokok: true }));
       await _fidTulisPukal(ops);
       pktEl('pkt-jana-modal').style.display = 'none';
       showToast(`✅ ${h.nod.length} fakta dan ${jumIsi} isi ditambah pada peta.`, 4000);
@@ -35785,6 +35819,152 @@ mifRefreshKeyStatus();
       if (sectionSem && sectionSem.classList.contains('active')) pktPanduan();
     } catch (e) { console.warn('Peta fakta:', e); }
   }
+  // 22 Dis: Panduan page Sem SENTIASA ikut Laci Fakta, walaupun peta terakhir dibuka ialah Reasoning
+  { const asal = pktPanduan; pktPanduan = function() { const j = pkt.j; pkt.j = 'fakta'; try { return asal(); } finally { pkt.j = j; } }; }
+
+  // ══════════ 🧠 LACI REASONING = PETA (22 Dis 2026) — ganti karangan Reasoning ══════════
+  // Bab = reasoning_topics (senarai rata, tiada Sem / Subjek). Peta = enjin Laci Fakta Pokok dengan pkt.j = 'reasoning':
+  //   kotak = satu soalan temuduga, isi = satu point + sebab "BM = BI = kata kunci", cabang anak = soalan susulan.
+  //   Laci: reasoning_drawer (pokok: true). SR bab: reasoning_bab_sr/{topicId} (ditulis Kindle). ID baris: settings/reasoning_IdBuku.
+  //   Kindle: bangunan REASONING (tab MUET) / Laci Reasoning = enjin Laci Fakta pokok dengan koleksi yang sama.
+  const rp = { ai: false, topik: '', unsubSR: null };
+  const rpSec = () => document.getElementById('section-rp-bab');
+  const RP_GAYA = 'width:100%;box-sizing:border-box;background:rgba(0,0,0,0.25);color:white;border:1px solid var(--border-mid);border-radius:8px;padding:8px;';
+  function rpLanggan() {
+    lxLanggan('reasoning');
+    if (rp.unsubSR || !currentUser) return;
+    rp.unsubSR = onSnapshot(collection(db, 'users', currentUser.uid, 'reasoning_bab_sr'), snap => {
+      pktSRR = {};
+      snap.docs.forEach(d => { pktSRR[d.id] = d.data(); });
+      rpSegar();
+    }, e => console.warn('SR bab Reasoning:', e));
+  }
+  // Dipanggil bila data Reasoning berubah (lxLanggan) atau SR bab berubah
+  function rpSegar() {
+    try {
+      if (pkt.j === 'reasoning') pktSegar();
+      const s = rpSec();
+      if (s && s.classList.contains('active') && !lxSedangTaip(s)) rpLukis();
+    } catch (e) { console.warn('Laci Reasoning:', e); }
+  }
+  function rpMula() {
+    if (!currentUser) { showToast('Sila log masuk dahulu.'); return; }
+    rpLanggan();
+    showSection(rpSec());
+    rpLukis();
+  }
+  function rpPreset(topik) {
+    topik = String(topik || '').trim();
+    return [
+      'TUGAS: Saya berlatih untuk temuduga. Setiap jawapan saya mesti ada SEBAB (reasoning).' + (topik ? ' Topik: "' + topik + '".' : ''),
+      'Beri 8 hingga 12 soalan temuduga yang biasa ditanya' + (topik ? ' untuk topik ini' : '') + '. Bagi setiap soalan, beri 4 hingga 6 isi jawapan.',
+      'Setiap isi = satu point bersama sebab atau contoh ringkas, ditulis dalam satu baris: ayat Bahasa Melayu = ayat English = kata kunci',
+      '',
+      'FORMAT WAJIB (saya tampal terus ke butang Jana Pukal dalam peta bab):',
+      'Bab: ' + (topik || 'nama bab'),
+      '# Soalan temuduga pertama?',
+      '- Ayat BM isi 1 = English sentence for point 1 = kata kunci',
+      '- Ayat BM isi 2 = English sentence for point 2 = kata kunci',
+      '# Soalan temuduga kedua?',
+      '- ...',
+      '',
+      'PERATURAN:',
+      '1. Satu soalan satu baris, bermula dengan satu tanda #.',
+      '2. Setiap isi satu baris bermula dengan -, dengan DUA tanda = sahaja: BM = English = kata kunci. Jangan guna tanda = di tempat lain.',
+      '3. Ayat pendek dan mudah disebut (8 hingga 20 patah perkataan). English tahap MUET Band 4. Setiap isi ada sebab (because / so that) atau contoh.',
+      '4. Kata kunci = 2 hingga 4 perkataan English yang membantu saya ingat isi itu.',
+      '5. Jangan guna kurungan dalam ayat. Tiada emoji, tiada markdown lain (** atau nombor di depan baris).',
+      '6. Output: SATU codebox teks biasa sahaja, tanpa penerangan.'
+    ].join('\n');
+  }
+  function rpLukis() {
+    const box = document.getElementById('rp-isi'); if (!box) return;
+    const D = lx.data.reasoning;
+    if (!D) { box.innerHTML = '<div class="empty-state">Memuatkan...</div>'; return; }
+    const jAsal = pkt.j; pkt.j = 'reasoning'; // kira status bab guna data Reasoning
+    try {
+      const info = D.topics.slice().sort(lxSusun).map(t => ({ t, P: pktPokok(t.id) }));
+      const sambung = [], tiba = [];
+      info.forEach(x => {
+        if (!x.P.berisi.length) return;
+        if (!x.P.lengkap) { if (x.t.isActive || x.P.berisi.some(d => x.P.status.get(d.id) !== 'merah')) sambung.push(x); return; }
+        const sr = pktInfoSR(x.t.id, x.P);
+        if (sr && sr.tiba) tiba.push(Object.assign(x, { sr }));
+      });
+      let h = `<div class="drawer-card" style="border-color:#a78bfa;">
+          <div style="font-weight:700;color:#c4b5fd;">🧠 Reasoning = latihan temuduga</div>
+          <div style="font-size:0.75rem;color:var(--subtext);margin-top:4px;line-height:1.5;">Satu bab = satu kumpulan soalan. Dalam peta: satu kotak = satu soalan, satu isi = satu point + sebab (BM = BI = kata kunci). Cabang anak boleh jadi soalan susulan penemuduga. Tekan ▶ Mula menghafal pada soalan, kemudian buka bangunan REASONING (tab MUET) di Kindle.</div>
+        </div>`;
+      if (sambung.length || tiba.length) {
+        h += '<div class="drawer-card mt-8" style="border-color:#22c55e;"><div style="font-weight:700;color:#86efac;margin-bottom:4px;">🌳 Panduan</div>';
+        if (sambung.length) h += '<div style="font-size:0.78rem;font-weight:700;color:#fde047;">Langkah 1: Sambung bab yang belum siap</div>' + sambung.map(x => `<div style="font-size:0.75rem;margin:2px 0;">${lxEsc(x.t.name || '(tiada nama)')}: ${x.P.hijau.length} daripada ${x.P.berisi.length} soalan siap</div>`).join('');
+        if (tiba.length) h += '<div style="font-size:0.78rem;font-weight:700;color:#86efac;margin-top:6px;">Langkah 2: Ulang kaji bab yang sampai masa SR (di Kindle)</div>' + tiba.map(x => `<div style="font-size:0.75rem;margin:2px 0;">${lxEsc(x.t.name || '(tiada nama)')}: SR kali ke-${x.sr.fasa + 1}</div>`).join('');
+        h += '</div>';
+      }
+      h += `<div style="display:flex;gap:6px;margin-top:8px;">
+          <button class="btn btn-sm" data-rp="baru" style="flex:1;background:#a78bfa;color:#000;">+ Bab baru</button>
+          <button class="btn btn-secondary btn-sm" data-rp="ai" style="flex:1;border-color:#a78bfa;">📋 Preset AI soalan</button>
+        </div>`;
+      if (rp.ai) h += `<div class="drawer-card mt-8" style="border-color:#a78bfa;">
+          <div style="font-size:0.75rem;color:var(--subtext);margin-bottom:6px;line-height:1.5;">1. Tulis topik (pilihan), tekan Salin Preset. 2. Tampal ke AI, salin jawapan AI. 3. Buka 🌳 Peta bab, tekan 📥 Jana Pukal, tampal, Simpan.</div>
+          <input id="rp-topik" type="text" placeholder="Topik (cth: Temuduga biasiswa, Kenapa pilih kursus ini)" value="${lxEsc(rp.topik)}" style="${RP_GAYA}">
+          <button class="btn btn-sm mt-8" data-rp="salin" style="width:100%;background:#a78bfa;color:#000;">📋 Salin Preset</button>
+          <textarea id="rp-preset-ta" readonly rows="8" style="${RP_GAYA}margin-top:8px;display:none;"></textarea>
+        </div>`;
+      if (!info.length) h += '<div class="empty-state mt-8">Belum ada bab. Tekan + Bab baru.</div>';
+      info.forEach(x => {
+        const t = x.t;
+        h += `<div class="drawer-card mt-8"${t.isActive ? ' style="border-color:#38bdf8;"' : ''}>
+          ${t.isActive ? '<div style="font-size:0.68rem;font-weight:700;color:#38bdf8;">📍 SEDANG DIHAFAL DI KINDLE</div>' : ''}
+          <div style="font-weight:700;word-break:break-word;">${lxEsc(t.name || '(tiada nama)')}</div>
+          <div style="font-size:0.72rem;color:var(--subtext);margin-top:2px;">${lxEsc(pktTeksBab(t.id, x.P))}</div>
+          <div style="display:flex;gap:6px;margin-top:8px;">
+            <button class="btn btn-sm" data-rp="peta" data-v="${lxEsc(t.id)}" style="flex:2;border-color:#22c55e;">🌳 Peta</button>
+            <button class="btn btn-secondary btn-sm" data-rp="nama" data-v="${lxEsc(t.id)}" style="flex:1;">✏️ Nama</button>
+            <button class="btn btn-secondary btn-sm" data-rp="padam" data-v="${lxEsc(t.id)}" style="flex:0 0 auto;color:#f87171;">🗑️</button>
+          </div>
+        </div>`;
+      });
+      box.innerHTML = h;
+    } finally { pkt.j = jAsal; }
+  }
+  document.getElementById('btn-rp-back')?.addEventListener('click', () => showSection(sectionTasbih));
+  rpSec()?.addEventListener('click', lxCuba(async e => {
+    const b = e.target.closest('[data-rp]'); if (!b) return;
+    const a = b.dataset.rp, id = b.dataset.v, D = lx.data.reasoning || { topics: [], drawers: [] };
+    if (a === 'peta') { pktBukaPeta(id, 'reasoning'); return; }
+    if (a === 'ai') { rp.ai = !rp.ai; rpLukis(); return; }
+    if (a === 'salin') {
+      rp.topik = (document.getElementById('rp-topik') || {}).value || '';
+      const teks = rpPreset(rp.topik);
+      try { await navigator.clipboard.writeText(teks); showToast('📋 Preset disalin. Tampal ke AI, kemudian 📥 Jana Pukal dalam peta bab.', 3500); }
+      catch (er) { const ta = document.getElementById('rp-preset-ta'); if (ta) { ta.style.display = ''; ta.value = teks; } showToast('Telefon sekat salin — salin teks preset dalam kotak.', 3500); }
+      return;
+    }
+    if (a === 'baru') {
+      const n = prompt('Nama bab Reasoning (cth: Diri sendiri, Kenapa kursus ini, Kerjaya):', '');
+      if (n === null || !n.trim()) return;
+      const r = await addDoc(lxCol('topics', 'reasoning'), { name: n.trim(), subjectId: '', isActive: false, modPokok: true, createdAt: Date.now() });
+      showToast('🧠 Bab "' + n.trim() + '" ditambah.', 2500);
+      setTimeout(() => { if (((lx.data.reasoning || {}).topics || []).some(x => x.id === r.id)) pktBukaPeta(r.id, 'reasoning'); }, 400);
+      return;
+    }
+    if (a === 'nama') {
+      const t = D.topics.find(x => x.id === id);
+      const n = prompt('Nama bab:', (t && t.name) || '');
+      if (n !== null && n.trim()) await updateDoc(lxDoc('topics', id, 'reasoning'), { name: n.trim() });
+      return;
+    }
+    if (a === 'padam') {
+      const t = D.topics.find(x => x.id === id), ada = D.drawers.filter(d => d.topicId === id).length;
+      if (ada) { showToast('Bab ini masih ada ' + ada + ' soalan. Padam soalan dalam peta dahulu.', 3500); return; }
+      if (!confirm('Padam bab "' + ((t && t.name) || '') + '"?')) return;
+      await lxPadamPukal([lxDoc('topics', id, 'reasoning'), doc(db, 'users', currentUser.uid, 'reasoning_bab_sr', id)]);
+      showToast('🗑️ Bab dipadam.');
+    }
+  }));
+  // App dibuka semula terus di page ini → muat data selepas log masuk
+  { let n = 0; const tm = setInterval(() => { n++; if (currentUser) { clearInterval(tm); const s = rpSec(); if (s && s.classList.contains('active')) rpMula(); } else if (n > 60) clearInterval(tm); }, 500); }
 
   // ══════════ 🖨️ PRINT CORAK KINDLE (17 Dis 2026) ══════════
   // Bab peta dicetak ikut turutan Kindle Ringan, sama macam tekan SETERUSNYA dari fakta pertama hingga akhir:
@@ -36050,7 +36230,7 @@ html, body { background: #fff; color: #000; font-family: Georgia, "Times New Rom
     showToast(`🖨️ ${r.muka.length} muka (${Math.ceil(r.muka.length / 4)} helai A4) dibuka untuk print.`, 4000);
   }
   pktEl('pkt-btn-print')?.addEventListener('click', () => pckBuka(pkt.topikId));
-  pktEl('btn-print-corak-kindle')?.addEventListener('click', () => pckBuka(currentTopicId));
+  pktEl('btn-print-corak-kindle')?.addEventListener('click', () => { pkt.j = 'fakta'; pckBuka(currentTopicId); });
   pktEl('pck-batal')?.addEventListener('click', pckTutup);
   pktEl('pck-print')?.addEventListener('click', pckPrint);
   pktEl('pck-modal')?.addEventListener('change', e => {
