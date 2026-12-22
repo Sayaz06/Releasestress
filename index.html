@@ -188,6 +188,11 @@
     .section.active {
       display: flex;
     }
+    /* 22 Dis: page Sem / Tahun discroll keseluruhan. Panduan Laci Fakta boleh jadi panjang,
+       jadi senarai Sem tidak boleh terhimpit sampai tak nampak. */
+    #section-sem.active { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    #section-sem > * { flex-shrink: 0; }
+    #section-sem > #sem-list { flex: 1 0 auto; overflow: visible; }
     .topbar {
       display: flex;
       align-items: center;
@@ -35747,8 +35752,17 @@ mifRefreshKeyStatus();
         <button type="button" class="btn btn-secondary btn-sm" data-pkt-peta="${pktEsc(x.t.id)}" style="flex-shrink:0;border-color:#22c55e;color:#86efac;">🌳 Peta</button>
       </div>`;
     box.style.display = 'block';
-    box.innerHTML = `<div style="font-weight:700;color:#86efac;margin-bottom:4px;">🌳 Panduan Laci Fakta</div>
-      <div style="font-size:0.7rem;color:var(--subtext);margin-bottom:10px;">Ini peringatan sahaja. Awak boleh pilih bab mana-mana.</div>
+    // 22 Dis: panduan boleh disembunyi (diingat dalam telefon ini). Bila tersembunyi, tunjuk ringkasan satu baris sahaja.
+    const tutup = localStorage.getItem('istigfarPanduanFaktaTutup') === '1';
+    const kepala = `<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;">
+        <div style="flex:1;min-width:0;font-weight:700;color:#86efac;">🌳 Panduan Laci Fakta</div>
+        <button type="button" class="btn btn-secondary btn-sm" data-pkt-panduan-tutup="${tutup ? '0' : '1'}" style="flex-shrink:0;border-color:#22c55e;color:#86efac;">${tutup ? 'Tunjuk' : 'Sembunyi'}</button>
+      </div>`;
+    if (tutup) {
+      box.innerHTML = kepala + `<div style="font-size:0.72rem;color:var(--subtext);">${sambung.length} bab belum siap. ${tiba.length} bab sudah sampai masa SR.</div>`;
+      return;
+    }
+    box.innerHTML = kepala + `<div style="font-size:0.7rem;color:var(--subtext);margin-bottom:10px;">Ini peringatan sahaja. Awak boleh pilih bab mana-mana.</div>
       <div style="font-size:0.78rem;font-weight:700;color:#fde047;margin-bottom:6px;">Langkah 1: Sambung bab yang belum siap</div>
       ${sambung.length ? sambung.map(x => baris(x, `${x.P.hijau.length} daripada ${x.P.berisi.length} fakta siap dihafal`)).join('')
         : '<div style="font-size:0.72rem;color:var(--subtext);margin-bottom:8px;">Tiada bab yang sedang dihafal.</div>'}
@@ -35757,6 +35771,8 @@ mifRefreshKeyStatus();
         : '<div style="font-size:0.72rem;color:var(--subtext);">Belum ada bab yang sampai masa SR.' + (akanDatang ? ` SR seterusnya ialah bab ${pktEsc(akanDatang.t.name || '')} pada ${pktEsc(pktTarikh(akanDatang.sr.due))}.` : '') + '</div>'}`;
   }
   pktEl('pkt-panduan')?.addEventListener('click', e => {
+    const tg = e.target.closest('[data-pkt-panduan-tutup]'); // 22 Dis: Sembunyi / Tunjuk
+    if (tg) { localStorage.setItem('istigfarPanduanFaktaTutup', tg.dataset.pktPanduanTutup); pktPanduan(); return; }
     const b = e.target.closest('[data-pkt-peta]');
     if (b) pktBukaPeta(b.dataset.pktPeta);
   });
