@@ -35423,7 +35423,9 @@ mifRefreshKeyStatus();
     const now = Date.now();
     batch.update(doc(db, 'users', currentUser.uid, pktKolJ(J, 'topics'), tid), { isActive: true, aktifAt: now, ...reset, modPokok: true, pokokFaktaId: sasaran.id, pokokMulaAt: now });
     await batch.commit();
+    if (window.koboModGet && window.koboModGet()) { try { koboMula(tid, sasaran.id); } catch (e) {} }
     showToast('▶ "' + (sasaran.title || 'Fakta') + '" dihantar ke Kindle. ' + (J === 'reasoning' ? 'Buka bangunan REASONING (tab MUET) di Kindle untuk mula menghafal.' : 'Buka Laci Fakta di Kindle untuk mula menghafal.'), 5000);
+
   }
 
   // ── PAGE FAKTA ──
@@ -36383,6 +36385,57 @@ html, body { background: #fff; color: #000; font-family: Georgia, "Times New Rom
     }
     pckKira();
   });
+
+  // ===== MOD KOBO: enjin tersembunyi — pandu paparan Kobo, tiada paparan di phone =====
+  (function () {
+    const KEY = 'k1';
+    let koboMod = false;
+    try { koboMod = localStorage.getItem('kobo_mod_utama') === '1'; } catch (e) {}
+    let kmuka = [], kidx = 0, kpapar = 'depan', kcmdN = 0, kpasang = false;
+    function kboTeks(m) {
+      if (kpapar === 'depan') return { sisi: m.sisi || '', teks: m.teks || '' };
+      const b = (m.butang || []).find(x => x[0] === kpapar);
+      return { sisi: kpapar.toUpperCase(), teks: b ? (b[1] || '') : (m.teks || '') };
+    }
+    async function kboPapar() {
+      if (!currentUser || !kmuka.length) return;
+      const m = kmuka[kidx] || {}, t = kboTeks(m);
+      try {
+        await setDoc(doc(db, 'kobo_live', KEY), { mod: m.mod || '', sisi: t.sisi, teks: t.teks, prog: m.prog || ((kidx + 1) + ' / ' + kmuka.length), at: Date.now() });
+      } catch (e) {}
+    }
+    function kboAksi(a) {
+      if (a === 'next') { if (kpapar !== 'depan') kpapar = 'depan'; else if (kidx < kmuka.length - 1) kidx++; }
+      else if (a === 'prev') { kpapar = 'depan'; if (kidx > 0) kidx--; }
+      else if (a === 'flip') kpapar = (kpapar === 'Flip') ? 'depan' : 'Flip';
+      else if (a === 'show') kpapar = (kpapar === 'Show ( )') ? 'depan' : 'Show ( )';
+      else if (a === 'keyword') kpapar = (kpapar === 'Keyword') ? 'depan' : 'Keyword';
+      kboPapar();
+    }
+    function kboPasang() {
+      if (kpasang || !currentUser) return;
+      kpasang = true;
+      try { onSnapshot(doc(db, 'kobo_cmd', KEY), (snap) => { const d = snap.data(); if (!d) return; const n = +(d.n || 0); if (n > kcmdN) { kcmdN = n; if (koboMod && d.aksi) kboAksi(d.aksi); } }); } catch (e) {}
+    }
+    window.koboMula = function (tid, factId) {
+      if (!koboMod) return;
+      try { kmuka = (pckMuka(tid, { ulang: 'salin', gambar: true, dari: factId, hingga: factId }) || {}).muka || []; } catch (e) { kmuka = []; }
+      kidx = 0; kpapar = 'depan'; kboPasang(); kboPapar();
+    };
+    window.koboModGet = function () { return koboMod; };
+    window.koboModSet = function (on) { koboMod = !!on; try { localStorage.setItem('kobo_mod_utama', koboMod ? '1' : '0'); } catch (e) {} if (koboMod) kboPasang(); };
+    function pasangBtn() {
+      if (document.getElementById('btn-kobo-utama')) return;
+      const btn = document.createElement('button');
+      btn.id = 'btn-kobo-utama';
+      btn.style.cssText = 'position:fixed;right:8px;bottom:120px;z-index:2147483647;padding:10px 14px;font-size:14px;font-weight:bold;border:2px solid #000;border-radius:8px;';
+      const papar = () => { btn.textContent = 'Kobo: ' + (koboMod ? 'ON' : 'off'); btn.style.background = koboMod ? '#000' : '#fff'; btn.style.color = koboMod ? '#fff' : '#000'; };
+      papar();
+      btn.onclick = function () { window.koboModSet(!koboMod); papar(); if (koboMod) alert('Mod Kobo ON. Di Kobo buka:\nhttps://sayaz06.github.io/kindleringan/kobo2.html#k1\n\nKemudian tekan satu fakta dalam mindmap untuk mula.'); };
+      (document.body || document.documentElement).appendChild(btn);
+    }
+    if (document.body) pasangBtn(); else document.addEventListener('DOMContentLoaded', pasangBtn);
+  })();
 
   </script>
 </body>
