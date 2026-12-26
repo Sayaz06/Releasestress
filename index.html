@@ -5621,6 +5621,42 @@ let allSems = [];
 
     // ── BAHASA VARIABLES ──
 let allBahasaList = [], allJenisKata = [], allBahasaPerkataan = [], allBahasaDrawers = [];
+    // ══ Ringkasan MS bahasa untuk Kindle lock (26 Dis) ══
+    let _bahasaMetaTimeout = null;
+    function _kemasBahasaMeta() {
+      if (!currentUser || !allBahasaDrawers.length) return;
+      if (_bahasaMetaTimeout) clearTimeout(_bahasaMetaTimeout);
+      _bahasaMetaTimeout = setTimeout(async () => {
+        try {
+          const peta = new Map();
+          allBahasaDrawers.forEach(d => {
+            if (!d.perkataanId) return;
+            if (!peta.has(d.perkataanId)) peta.set(d.perkataanId, { laci: 0, tips: 0, sr: 0 });
+            const p = peta.get(d.perkataanId);
+            p.laci++;
+            if ((d.tips && d.tips.trim()) || (d.tipsFasa0 && d.tipsFasa0.trim())) p.tips++;
+            if (typeof srQueueIds !== 'undefined' && srQueueIds && srQueueIds.has(d.id)) p.sr++;
+          });
+          let msSiap = 0, msHafal = 0;
+          peta.forEach(p => {
+            if (p.laci > 0 && p.tips >= p.laci) msSiap++;
+            if (p.laci > 0 && p.sr >= p.laci) msHafal++;
+          });
+          const ref = doc(db, 'users', currentUser.uid, 'coach', 'bahasa_ms_meta');
+          const snap = await getDoc(ref);
+          const lama = snap.exists() ? snap.data() : {};
+          if (lama.msSiap === msSiap && lama.msHafal === msHafal) return;
+          await setDoc(ref, {
+            msSiap,
+            msHafal,
+            tsMula: lama.tsMula || Date.now(),
+            tsKemas: Date.now()
+          });
+        } catch (e) {
+          console.error('_kemasBahasaMeta gagal:', e);
+        }
+      }, 2000);
+    }
     let currentBahasaId = null, currentJenisKataId = null, currentPerkataanId = null;
     let activeGlobalBahasaId = 'default';
     let bahasaMode = false;
@@ -10012,6 +10048,7 @@ onSnapshot(query(collection(db, "users", currentUser.uid, "drawer")), snap => {
       // ── SR BAHASA MASA NYATA ──
       onSnapshot(query(collection(db, "users", currentUser.uid, "bahasa_sr_queue")), snap => {
         srQueueIds = new Set(snap.docs.map(d => d.id));
+        _kemasBahasaMeta();
       });
 
       // ── 🌳 SR BAB (peta fakta): ditulis oleh Kindle, dibaca di sini untuk status bab dan panduan ──
@@ -24736,9 +24773,11 @@ onSnapshot(query(collection(db,"users",currentUser.uid,"jenis_kata")), snap => {
 onSnapshot(query(collection(db,"users",currentUser.uid,"bahasa_drawers")), snap => {
         const prevDrawers = [...allBahasaDrawers];
         allBahasaDrawers = snap.docs.map(d => ({id:d.id,...d.data()}));
+        _kemasBahasaMeta();
         if (sectionBahasaDrawer && sectionBahasaDrawer.classList.contains('active')) renderBahasaDrawers();
 if (bahasaMode) {
           // Simpan index dan fasa semasa sebelum semak
+
           const savedIndex = currentFactIndex;
           const savedRestPhase = bahasaRestPhase;
           const savedRestCount = bahasaRestCount;
